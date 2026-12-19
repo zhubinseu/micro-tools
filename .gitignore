@@ -46,3 +46,6 @@ next-env.d.ts
 
 # workbuddy local memory
 .workbuddy/
+
+# Local PDF.js runtime copied before development and production builds
+/public/pdfjs/

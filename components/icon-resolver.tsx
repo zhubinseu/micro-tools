@@ -27,6 +27,13 @@ import {
   Stamp,
   FileImage,
   Grid3X3,
+  Files,
+  Split,
+  ListOrdered,
+  FileMinus,
+  Columns2,
+  ListChecks,
+  Eraser,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -51,6 +58,13 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Stamp,
   FileImage,
   Grid3X3,
+  Files,
+  Split,
+  ListOrdered,
+  FileMinus,
+  Columns2,
+  ListChecks,
+  Eraser,
 };
 
 /** 默认回退图标 */

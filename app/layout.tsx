@@ -13,7 +13,7 @@ import { buildWebSiteJsonLd, toJsonLdScript, SITE_URL, SITE_NAME, SITE_DESCRIPTI
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Bayaba 工具箱 | 图片处理、文本办公与开发工具',
+    default: 'Bayaba 工具箱 | 图片处理、PDF 办公与开发工具',
     template: '%s | Bayaba 工具箱',
   },
   description: SITE_DESCRIPTION,
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   creator: SITE_NAME,
   publisher: SITE_NAME,
   openGraph: {
-    title: 'Bayaba 工具箱 | 图片处理、文本办公与开发工具',
+    title: 'Bayaba 工具箱 | 图片处理、PDF 办公与开发工具',
     description: SITE_DESCRIPTION,
     type: 'website',
     locale: 'zh_CN',
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary',
-    title: 'Bayaba 工具箱 | 图片处理、文本办公与开发工具',
+    title: 'Bayaba 工具箱 | 图片处理、PDF 办公与开发工具',
     description: SITE_DESCRIPTION,
   },
   robots: {
