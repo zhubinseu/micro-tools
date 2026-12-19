@@ -21,6 +21,12 @@ import {
   Drama,
   Scissors,
   PenLine,
+  Contact,
+  Crop,
+  GalleryVertical,
+  Stamp,
+  FileImage,
+  Grid3X3,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -39,6 +45,12 @@ const ICON_MAP: Record<string, LucideIcon> = {
   Drama,
   Scissors,
   PenLine,
+  Contact,
+  Crop,
+  GalleryVertical,
+  Stamp,
+  FileImage,
+  Grid3X3,
 };
 
 /** 默认回退图标 */

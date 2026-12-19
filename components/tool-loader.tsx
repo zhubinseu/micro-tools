@@ -38,7 +38,17 @@ function ToolLoading() {
  * next/dynamic 的 import() 表达式必须是静态字符串，
  * 以便 webpack 在构建时进行代码分割分析。
  */
+const Studio = dynamic(() => import('@/components/tools/image-studio'), {
+  loading: ToolLoading, ssr: false,
+});
+
 const TOOL_COMPONENTS: Record<string, React.ComponentType> = {
+  'id-photo': () => <Studio mode="id-photo" />,
+  'image-crop': () => <Studio mode="image-crop" />,
+  'image-stitch': () => <Studio mode="image-stitch" />,
+  'image-watermark': () => <Studio mode="image-watermark" />,
+  'image-to-pdf': () => <Studio mode="image-to-pdf" />,
+  'image-split': () => <Studio mode="image-split" />,
   'base64-codec': dynamic(() => import('@/components/tools/base64-codec'), {
     loading: ToolLoading,
     ssr: false,

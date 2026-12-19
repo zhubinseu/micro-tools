@@ -2,7 +2,7 @@ import { zipSync } from 'fflate';
 import { downloadBlob } from './icon-extract';
 import { track } from './analytics';
 
-export function mediaEvent(id: 'image-compressor' | 'icon-extractor',
+export function mediaEvent(id: 'image-compressor' | 'icon-extractor' | import('./image-studio').Mode,
   event: 'started' | 'completed' | 'failed' | 'exported', result: string) {
   track('tool_' + event, { label: id, category: 'media', result_type: result });
 }
