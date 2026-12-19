@@ -5,7 +5,6 @@ import { TOOL_REGISTRY, getToolById, TOOL_CATEGORIES } from '@/lib/registry';
 import { ToolShell } from '@/components/tool-shell';
 import { ToolLoader } from '@/components/tool-loader';
 import {
-  SITE_URL,
   SITE_NAME,
   toolUrl,
   buildSoftwareApplicationJsonLd,
@@ -109,22 +108,13 @@ export async function generateMetadata({
       siteName: SITE_NAME,
       type: 'website',
       locale: 'zh_CN',
-      images: [
-        {
-          url: `${SITE_URL}/og-default.png`,
-          width: 1200,
-          height: 630,
-          alt: tool.name,
-        },
-      ],
     },
 
     // Twitter Card
     twitter: {
-      card: 'summary_large_image',
+      card: 'summary',
       title: ogTitle,
       description: ogDescription,
-      images: [`${SITE_URL}/og-default.png`],
     },
 
     // 其他搜索引擎兼容

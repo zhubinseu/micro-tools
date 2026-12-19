@@ -121,7 +121,7 @@ export default function MbtiTest() {
         }, 150);
       }
     },
-    [currentIndex, questions.length, recordUse, tool]
+    [currentIndex, questions.length, recordUse, tool, mode]
   );
 
   // --- 上一题 ---

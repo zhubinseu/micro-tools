@@ -17,6 +17,7 @@ import {
 
 import { Button } from '@/components/ui/button';
 import { Workspace, type WorkspaceController } from '@/components/workspace';
+import { downloadImages, encodeImage, mediaEvent } from '@/lib/image-output';
 import { cn } from '@/lib/utils';
 
 // ---------------------------------------------------------------------------
@@ -38,6 +39,7 @@ interface SourceImage {
 
 interface ProcessedItem {
   sourceId: string;
+  limit: number;
   name: string;
   blob: Blob;
   size: number;
@@ -52,6 +54,8 @@ interface ProcessedItem {
 
 interface CompressOptions {
   format: OutputFormat;
+  limit: number;
+  shrink: boolean;
   quality: number;
   targetWidth: number | null;
   targetHeight: number | null;
@@ -73,6 +77,11 @@ export default function ImageCompressor() {
 
   // 压缩参数
   const [format, setFormat] = useState<OutputFormat>('image/jpeg');
+  const [target, setTarget] = useState('');
+  const [shrink, setShrink] = useState(false);
+  const limit = Number(target) * 1000;
+  const invalid = target !== '' && (!Number.isInteger(Number(target)) || limit < 1000 || limit > 100000000);
+  const [processingError, setProcessingError] = useState('');
   const [quality, setQuality] = useState(0.8);
   const [targetWidth, setTargetWidth] = useState<number | ''>('');
   const [targetHeight, setTargetHeight] = useState<number | ''>('');
@@ -85,98 +94,101 @@ export default function ImageCompressor() {
   // 用于在 useEffect / 事件处理器中调用 setOutput / commitHistory
   const controllerRef = useRef<WorkspaceController | null>(null);
 
+  const sourceUrls = useRef(new Set<string>());
+  const generation = useRef({ id: 0 });
+  useEffect(() => {
+    const urls = sourceUrls.current;
+    const batch = generation.current;
+    return () => {
+      batch.id++;
+      urls.forEach(url => URL.revokeObjectURL(url));
+      urls.clear();
+    };
+  }, []);
+
   // ---- 文件处理 ----
   const addFiles = useCallback(async (fileList: FileList | File[]) => {
-    const files = Array.from(fileList).filter((f) =>
-      ACCEPTED_TYPES.includes(f.type),
-    );
-    if (files.length === 0) {
-      setError('请选择 PNG、JPEG 或 WebP 格式的图片');
-      return;
-    }
-    setError(null);
-
-    const toAdd: SourceImage[] = [];
-    for (const file of files.slice(0, MAX_FILES)) {
+    const version = generation.current.id;
+    const files = Array.from(fileList);
+    let rejected = 0;
+    for (const file of files) {
+      if (generation.current.id !== version) return;
+      if (!ACCEPTED_TYPES.includes(file.type) || sourceUrls.current.size >= MAX_FILES) {
+        rejected++;
+        continue;
+      }
       try {
         const { width, height, url } = await loadImage(file);
-        toAdd.push({
-          id: `${file.name}-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-          file,
-          name: file.name,
-          originalType: file.type,
-          originalSize: file.size,
-          width,
-          height,
-          url,
-        });
+        if (generation.current.id !== version || sourceUrls.current.size >= MAX_FILES) {
+          URL.revokeObjectURL(url);
+          rejected++;
+          continue;
+        }
+        sourceUrls.current.add(url);
+        setSources(prev => [...prev, {
+          id: url, file, name: file.name, originalType: file.type, originalSize: file.size,
+          width, height, url,
+        }]);
       } catch {
-        // 单个文件加载失败，跳过
+        rejected++;
       }
     }
-    if (toAdd.length > 0) setSources((prev) => [...prev, ...toAdd]);
+    if (generation.current.id !== version) return;
+    setError(rejected ? `${rejected} 张未导入，请检查文件是否有效或超过 20 张上限。` : null);
+    if (rejected) mediaEvent('image-compressor', 'failed', 'import');
   }, []);
 
   const removeSource = useCallback((id: string) => {
-    setSources((prev) => {
-      const target = prev.find((s) => s.id === id);
-      if (target) URL.revokeObjectURL(target.url);
-      return prev.filter((s) => s.id !== id);
-    });
+    URL.revokeObjectURL(id);
+    sourceUrls.current.delete(id);
+    setSources(prev => prev.filter(item => item.id !== id));
   }, []);
 
   const clearAll = useCallback(() => {
-    setSources((prev) => {
-      prev.forEach((s) => URL.revokeObjectURL(s.url));
-      return [];
-    });
-    setResults((prev) => {
-      prev.forEach((r) => URL.revokeObjectURL(r.url));
-      return [];
-    });
+    generation.current.id++;
+    sourceUrls.current.forEach(url => URL.revokeObjectURL(url));
+    sourceUrls.current.clear();
+    setSources([]);
+    setError(null);
   }, []);
 
   // ---- 压缩参数 memo ----
   const options: CompressOptions = useMemo(
     () => ({
       format,
+      limit,
+      shrink,
       quality,
       targetWidth: targetWidth === '' ? null : targetWidth,
       targetHeight: targetHeight === '' ? null : targetHeight,
       maintainAspect,
     }),
-    [format, quality, targetWidth, targetHeight, maintainAspect],
+    [format, limit, shrink, quality, targetWidth, targetHeight, maintainAspect],
   );
 
   // ---- 压缩处理（防抖 250ms）----
   useEffect(() => {
-    if (sources.length === 0) {
-      setResults((prev) => {
-        prev.forEach((r) => URL.revokeObjectURL(r.url));
-        return [];
-      });
-      return;
-    }
+    setResults([]);
+    setProcessingError('');
+    setIsProcessing(false);
+    if (!sources.length || invalid) return;
     setIsProcessing(true);
-    let cancelled = false;
+    const abort = new AbortController();
+    const out: ProcessedItem[] = [];
     const timer = setTimeout(async () => {
-      // 撤销旧的 result URLs
-      setResults((prev) => {
-        prev.forEach((r) => URL.revokeObjectURL(r.url));
-        return [];
-      });
-
-      const out: ProcessedItem[] = [];
+      const failed: string[] = [];
+      mediaEvent('image-compressor', 'started', limit ? 'target' : 'manual');
       for (const src of sources) {
-        if (cancelled) return;
+        if (abort.signal.aborted) return;
         try {
-          const processed = await compressImage(src, options);
-          if (cancelled) {
+          const processed = await compressImage(src, options, abort.signal);
+          if (abort.signal.aborted) {
             URL.revokeObjectURL(processed.url);
             return;
           }
           out.push({
             sourceId: src.id,
+            limit,
             name: buildOutputName(src.name, options.format),
             blob: processed.blob,
             size: processed.size,
@@ -189,30 +201,39 @@ export default function ImageCompressor() {
             originalHeight: src.height,
           });
         } catch {
-          // 单个压缩失败，跳过
+          if (abort.signal.aborted) return;
+          failed.push(src.name);
         }
       }
-      if (!cancelled) {
-        setResults(out);
-        setIsProcessing(false);
-      }
+      setResults(out);
+      setIsProcessing(false);
+      if (failed.length) setProcessingError(`处理失败：${failed.join('、')}。请减小尺寸或更换输出格式。`);
+      const over = limit && out.some(item => item.size > limit);
+      mediaEvent('image-compressor', failed.length || over ? 'failed' : 'completed',
+        failed.length ? 'encode' : over ? 'over_limit' : limit ? 'target' : 'manual');
     }, 250);
-
     return () => {
-      cancelled = true;
+      abort.abort();
       clearTimeout(timer);
+      out.forEach(item => URL.revokeObjectURL(item.url));
     };
-  }, [sources, options]);
+  }, [sources, options, invalid, limit]);
 
-  // ---- 下载 ----
   const handleDownload = useCallback((item: ProcessedItem) => {
     downloadBlob(item.blob, item.name);
+    mediaEvent('image-compressor', 'exported', 'single');
   }, []);
 
-  const handleDownloadAll = useCallback(() => {
-    results.forEach((item, idx) => {
-      setTimeout(() => downloadBlob(item.blob, item.name), idx * 250);
-    });
+  const handleDownloadAll = useCallback(async () => {
+    try {
+      const valid = results.filter(r => !r.limit || r.size <= r.limit);
+      if (!valid.length) return;
+      await downloadImages(valid, 'bayaba-images.zip');
+      mediaEvent('image-compressor', 'exported', 'zip');
+    } catch {
+      setProcessingError('打包失败，请减少文件数量或逐张下载。');
+      mediaEvent('image-compressor', 'failed', 'zip');
+    }
   }, [results]);
 
   // ---- 记录到历史 ----
@@ -234,14 +255,6 @@ export default function ImageCompressor() {
     controllerRef.current?.setOutput(outputSummary);
   }, [outputSummary]);
 
-  // ---- 卸载时清理 object URLs ----
-  useEffect(() => {
-    return () => {
-      // 组件卸载时无法访问最新 state，这里用闭包外的 ref 兜底
-      // 实际清理主要靠 removeSource / clearAll / reprocess 中的撤销
-    };
-  }, []);
-
   // ---- Workspace 渲染函数 ----
   const renderInput = useCallback(() => {
     return (
@@ -251,10 +264,10 @@ export default function ImageCompressor() {
         onFiles={addFiles}
         sources={sources}
         onRemove={removeSource}
-        error={error}
+        error={error || processingError}
       />
     );
-  }, [isDragging, addFiles, sources, removeSource, error]);
+  }, [isDragging, addFiles, sources, removeSource, error, processingError]);
 
   const renderOutput = useCallback(() => {
     return (
@@ -273,6 +286,11 @@ export default function ImageCompressor() {
       controllerRef.current = controller;
       return (
         <ControlsDock
+          target={target}
+          setTarget={setTarget}
+          shrink={shrink}
+          setShrink={setShrink}
+          invalid={invalid}
           format={format}
           setFormat={setFormat}
           quality={quality}
@@ -291,7 +309,7 @@ export default function ImageCompressor() {
       );
     },
     [
-      format,
+      format, target, shrink, invalid,
       quality,
       targetWidth,
       targetHeight,
@@ -306,6 +324,7 @@ export default function ImageCompressor() {
   return (
     <Workspace
       toolId="image-compressor"
+      onClearInput={sources.length ? clearAll : undefined}
       inputTitle="源图片"
       outputTitle="压缩结果"
       splitView={true}
@@ -458,6 +477,11 @@ function Dropzone({
 // ---------------------------------------------------------------------------
 
 interface ControlsDockProps {
+  target: string;
+  setTarget: (value: string) => void;
+  shrink: boolean;
+  setShrink: (value: boolean) => void;
+  invalid: boolean;
   format: OutputFormat;
   setFormat: (f: OutputFormat) => void;
   quality: number;
@@ -475,6 +499,7 @@ interface ControlsDockProps {
 }
 
 function ControlsDock({
+  target, setTarget, shrink, setShrink, invalid,
   format,
   setFormat,
   quality,
@@ -490,7 +515,7 @@ function ControlsDock({
   onCommitHistory,
   canCommit,
 }: ControlsDockProps) {
-  const qualityDisabled = format === 'image/png';
+  const qualityDisabled = format === 'image/png' || target !== '';
 
   const formatOptions: { value: OutputFormat; label: string; hint: string }[] = [
     { value: 'image/jpeg', label: 'JPEG', hint: '有损·体积小' },
@@ -505,6 +530,28 @@ function ControlsDock({
       aria-label="压缩参数设置"
       className="space-y-4 rounded-lg border bg-card p-4"
     >
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-semibold">每张大小上限 <span className="text-xs font-normal text-muted-foreground">1 KB = 1,000 字节</span></legend>
+        <div className="flex flex-wrap items-center gap-2">
+          {['', '20', '50', '100', '200', '500', '1000'].map(kb => (
+            <button key={kb} type="button" aria-pressed={target === kb} onClick={() => setTarget(kb)}
+              className="rounded-lg border px-3 py-2 text-xs hover:border-indigo-500 aria-pressed:bg-indigo-600 aria-pressed:text-white">
+              {kb === '' ? '手动调节' : kb === '1000' ? '1 MB' : kb + ' KB'}
+            </button>
+          ))}
+          <input type="number" min="1" max="100000" step="1" value={target} onChange={e => setTarget(e.target.value)}
+            className="w-32 rounded-lg border bg-background px-3 py-2 text-xs" aria-invalid={invalid}
+            aria-label="自定义大小上限（KB）" placeholder="自定义 KB" />
+        </div>
+        {invalid && <p role="alert" className="text-xs text-destructive">请输入 1 到 100000 之间的整数 KB。</p>}
+        {target && !invalid && (
+          <label className="flex items-center gap-2 text-xs">
+            <input type="checkbox" checked={shrink} onChange={e => setShrink(e.target.checked)} />
+            仍超限时允许等比缩小尺寸（默认保持所设尺寸）
+          </label>
+        )}
+        <p className="text-xs text-muted-foreground">JPEG 会将透明区域填白。透明图片建议使用 WebP 或 PNG。PNG 仅能通过改变尺寸进一步压缩。</p>
+      </fieldset>
       {/* 格式选择 */}
       <div className="space-y-2">
         <label className="text-xs font-semibold text-muted-foreground">
@@ -546,7 +593,7 @@ function ControlsDock({
             压缩质量
           </label>
           <span className="font-mono text-xs tabular-nums">
-            {qualityDisabled ? '— (PNG 无损)' : quality.toFixed(2)}
+            {format === 'image/png' ? 'PNG 无损' : target ? '自动' : quality.toFixed(2)}
           </span>
         </div>
         <input
@@ -704,6 +751,7 @@ function ResultsPanel({
 
   const totalBefore = results.reduce((s, r) => s + r.originalSize, 0);
   const totalAfter = results.reduce((s, r) => s + r.size, 0);
+  const downloadable = results.filter(r => !r.limit || r.size <= r.limit);
   const totalSaved = totalBefore - totalAfter;
   const savedPercent =
     totalBefore > 0 ? Math.round((totalSaved / totalBefore) * 100) : 0;
@@ -736,10 +784,11 @@ function ResultsPanel({
           size="sm"
           onClick={onDownloadAll}
           className="ml-auto"
-          aria-label="下载所有压缩后的图片"
+          disabled={!downloadable.length}
+          aria-label="下载符合条件的图片 ZIP"
         >
           <Download className="mr-1.5 h-3.5 w-3.5" />
-          全部下载
+          {results[0].limit ? `达标 ${downloadable.length}/${results.length}` : "全部下载"} ZIP
         </Button>
       </div>
 
@@ -790,6 +839,11 @@ function ResultsPanel({
                     {item.type.split('/')[1].toUpperCase()}
                   </span>
                 </p>
+                {!!item.limit && (
+                  <p className={cn('text-xs', item.size <= item.limit ? 'text-emerald-600' : 'text-amber-700 dark:text-amber-300')}>
+                    {item.size <= item.limit ? '已达标' : '超限，请降低尺寸或更改格式'} · {item.size} 字节
+                  </p>
+                )}
                 {/* 大小对比条 */}
                 <div className="mt-1.5 flex items-center gap-2">
                   <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
@@ -835,6 +889,7 @@ function ResultsPanel({
               <Button
                 variant="outline"
                 size="sm"
+                disabled={!!item.limit && item.size > item.limit}
                 onClick={() => onDownload(item)}
                 className="shrink-0"
                 aria-label={`下载 ${item.name}`}
@@ -856,7 +911,7 @@ function ResultsPanel({
 /** 格式化字节数为人类可读字符串 */
 function formatBytes(bytes: number): string {
   if (bytes === 0) return '0 B';
-  const k = 1024;
+  const k = 1000;
   const sizes = ['B', 'KB', 'MB', 'GB'];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
@@ -934,6 +989,7 @@ function calcDimensions(
 async function compressImage(
   source: SourceImage,
   opts: CompressOptions,
+  signal: AbortSignal,
 ): Promise<{
   blob: Blob;
   size: number;
@@ -946,7 +1002,7 @@ async function compressImage(
   img.src = source.url;
   await img.decode();
 
-  const { w, h } = calcDimensions(
+  let { w, h } = calcDimensions(
     img.naturalWidth,
     img.naturalHeight,
     opts.targetWidth,
@@ -954,31 +1010,35 @@ async function compressImage(
     opts.maintainAspect,
   );
 
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('无法获取 Canvas 2D 上下文');
-
-  // JPEG 不支持透明，填充白色背景
-  const outType = opts.format === 'original' ? source.originalType : opts.format;
-  if (outType === 'image/jpeg') {
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, w, h);
+  if (w < 1 || h < 1 || w * h > 40000000 || Math.max(w, h) > 16384) {
+    throw new Error('目标尺寸超出限制');
   }
-
-  ctx.drawImage(img, 0, 0, w, h);
-
-  // PNG 为无损格式，quality 参数无效
-  const effectiveQuality =
-    outType === 'image/png' ? undefined : opts.quality;
-
-  const blob = await new Promise<Blob | null>((resolve) => {
-    canvas.toBlob(resolve, outType, effectiveQuality);
-  });
-
-  if (!blob) throw new Error('压缩失败：浏览器可能不支持该格式导出');
-
+  const canvas = document.createElement('canvas');
+  const outType = opts.format === 'original' ? source.originalType : opts.format;
+  let blob: Blob;
+  const same = outType === source.originalType && w === source.width && h === source.height;
+  for (let step = 0; ; step++) {
+    signal.throwIfAborted();
+    if (step === 0 && same && opts.limit && source.originalSize <= opts.limit) {
+      blob = source.file;
+      break;
+    }
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('无法获取 Canvas 2D 上下文');
+    if (outType === 'image/jpeg') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.drawImage(img, 0, 0, w, h);
+    blob = await encodeImage(canvas, outType, opts.quality, opts.limit, signal);
+    if (!opts.limit || blob.size <= opts.limit || !opts.shrink || step >= 10 || (w === 1 && h === 1)) break;
+    const factor = Math.min(0.9, Math.sqrt(opts.limit / blob.size) * 0.95);
+    w = Math.max(1, Math.floor(w * factor));
+    h = Math.max(1, Math.floor(h * factor));
+  }
+  canvas.width = canvas.height = 0;
   return {
     blob,
     size: blob.size,

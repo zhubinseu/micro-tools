@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { absoluteUrl, SITE_NAME } from '@/lib/seo';
 
 import {
   Card,
@@ -18,7 +18,9 @@ import {
 
 export const metadata = {
   title: '所有工具',
-  description: '浏览 Micro-Tools 提供的全部在线工具',
+  description: '按分类查找图片、文档、开发工具和趣味测评。',
+  alternates: { canonical: absoluteUrl('/tools/') },
+  openGraph: { title: '所有工具', siteName: SITE_NAME, url: absoluteUrl('/tools/') },
 };
 
 export default function ToolsPage() {
@@ -37,7 +39,7 @@ export default function ToolsPage() {
         if (tools.length === 0) return null;
         const category = TOOL_CATEGORIES[key as ToolCategory];
         return (
-          <section key={key} className="mb-12">
+          <section key={key} id={key} className="mb-12 scroll-mt-24">
             <div className="mb-4">
               <h2 className="text-xl font-semibold">{category.label}</h2>
               <p className="text-sm text-muted-foreground">
@@ -60,24 +62,11 @@ export default function ToolsPage() {
                             <CardTitle className="text-base">
                               {tool.name}
                             </CardTitle>
-                            <span className="text-xs text-muted-foreground">
-                              {tool.runtime === 'edge' ? 'Edge API' : '客户端计算'}
-                            </span>
                           </div>
                         </div>
                       </CardHeader>
                       <CardContent>
                         <CardDescription>{tool.description}</CardDescription>
-                        <div className="mt-2 flex flex-wrap gap-1">
-                          {tool.keywords.slice(0, 3).map((kw) => (
-                            <span
-                              key={kw}
-                              className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"
-                            >
-                              {kw}
-                            </span>
-                          ))}
-                        </div>
                       </CardContent>
                     </Card>
                   </TrackableLink>

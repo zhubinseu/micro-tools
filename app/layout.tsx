@@ -5,7 +5,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { CommandPaletteProvider } from '@/components/command-palette';
-import { buildWebSiteJsonLd, toJsonLdScript, SITE_URL, SITE_DESCRIPTION, SITE_KEYWORDS } from '@/lib/seo';
+import { buildWebSiteJsonLd, toJsonLdScript, SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_KEYWORDS } from '@/lib/seo';
 
 // 使用系统字体栈，避免构建时依赖 Google Fonts CDN
 // 符合 Micro-Tools 的"本地优先、无外部依赖"理念
@@ -13,26 +13,26 @@ import { buildWebSiteJsonLd, toJsonLdScript, SITE_URL, SITE_DESCRIPTION, SITE_KE
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Micro-Tools · 边缘微型工具箱',
-    template: '%s · Micro-Tools',
+    default: 'Bayaba 工具箱 | 图片处理、文本办公与开发工具',
+    template: '%s | Bayaba 工具箱',
   },
   description: SITE_DESCRIPTION,
   keywords: SITE_KEYWORDS,
-  authors: [{ name: 'Micro-Tools' }],
-  creator: 'Micro-Tools',
-  publisher: 'Micro-Tools',
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
   openGraph: {
-    title: 'Micro-Tools · 边缘微型工具箱',
-    description: '浏览器本地完成的微型在线工具集合',
+    title: 'Bayaba 工具箱 | 图片处理、文本办公与开发工具',
+    description: SITE_DESCRIPTION,
     type: 'website',
     locale: 'zh_CN',
     url: SITE_URL,
-    siteName: 'Micro-Tools',
+    siteName: SITE_NAME,
   },
   twitter: {
-    card: 'summary_large_image',
-    title: 'Micro-Tools · 边缘微型工具箱',
-    description: '浏览器本地完成的微型在线工具集合',
+    card: 'summary',
+    title: 'Bayaba 工具箱 | 图片处理、文本办公与开发工具',
+    description: SITE_DESCRIPTION,
   },
   robots: {
     index: true,
@@ -50,7 +50,7 @@ export const metadata: Metadata = {
   },
 };
 
-// 站点级 JSON-LD（WebSite schema + Sitelinks Search Box）
+// 站点级 JSON-LD（WebSite schema）
 const websiteJsonLd = buildWebSiteJsonLd();
 
 export default function RootLayout({
@@ -61,7 +61,7 @@ export default function RootLayout({
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
-        {/* 站点级结构化数据：WebSite schema + Sitelinks Search Box */}
+        {/* 站点级结构化数据：WebSite schema */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: toJsonLdScript(websiteJsonLd) }}

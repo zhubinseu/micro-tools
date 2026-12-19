@@ -25,85 +25,12 @@ import {
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 
-import { TOOL_REGISTRY, TOOL_CATEGORIES, type ToolMeta } from '@/lib/registry';
+import { TOOL_CATEGORIES, searchTools, type ToolMeta } from '@/lib/registry';
 import { resolveIcon } from '@/components/icon-resolver';
-import { trackCommandPaletteUsed, trackThemeToggled } from '@/lib/analytics';
+import { track, trackCommandPaletteUsed, trackThemeToggled } from '@/lib/analytics';
 
-// ---------------------------------------------------------------------------
-// 轻量模糊匹配（无需第三方库）
-// ---------------------------------------------------------------------------
+import { sendJson } from '@/lib/json-transfer';
 
-/**
- * 子序列匹配 + 单词边界评分
- * - 查询字符按顺序出现在目标中即视为匹配
- * - 出现在单词边界（开头、空格、连字符后）得分更高
- */
-function fuzzyScore(query: string, target: string): number {
-  if (!query) return 1;
-  const q = query.toLowerCase();
-  const t = target.toLowerCase();
-
-  // 完全匹配最高分
-  if (t === q) return 1000;
-  // 开头匹配
-  if (t.startsWith(q)) return 500;
-  // 包含完整子串
-  const includeIdx = t.indexOf(q);
-  if (includeIdx >= 0) {
-    return 200 - includeIdx;
-  }
-
-  // 子序列匹配 + 边界加分
-  let qi = 0;
-  let score = 0;
-  let prevChar = ' ';
-  for (let ti = 0; ti < t.length && qi < q.length; ti++) {
-    if (t[ti] === q[qi]) {
-      // 边界加分：前一字符是空格/连字符/驼峰边界
-      if (prevChar === ' ' || prevChar === '-' || prevChar === '_') {
-        score += 10;
-      } else {
-        score += 1;
-      }
-      qi++;
-    }
-    prevChar = t[ti];
-  }
-  // 全部 query 字符都匹配上了
-  return qi === q.length ? score : -1;
-}
-
-interface ScoredTool {
-  tool: ToolMeta;
-  score: number;
-}
-
-function searchToolsFuzzy(query: string): ScoredTool[] {
-  if (!query.trim()) {
-    return TOOL_REGISTRY.map((tool) => ({ tool, score: 1 }));
-  }
-  const results: ScoredTool[] = [];
-  for (const tool of TOOL_REGISTRY) {
-    // 组合可搜索文本：name + id + description + keywords + 分类标签
-    const haystack = [
-      tool.name,
-      tool.id,
-      tool.description,
-      tool.keywords.join(' '),
-      TOOL_CATEGORIES[tool.category].label,
-    ].join(' ');
-
-    const score = fuzzyScore(query, haystack);
-    if (score >= 0) {
-      results.push({ tool, score });
-    }
-  }
-  // 按分数降序
-  results.sort((a, b) => b.score - a.score);
-  return results;
-}
-
-// ---------------------------------------------------------------------------
 // JSON 检测（Smart Paste 识别）
 // ---------------------------------------------------------------------------
 
@@ -138,9 +65,9 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const { setTheme } = useTheme();
   const [search, setSearch] = React.useState('');
 
-  // 打开时清空搜索
+  // 关闭时清空搜索
   React.useEffect(() => {
-    if (open) setSearch('');
+    if (!open) setSearch('');
   }, [open]);
 
   // ---- 导航辅助 ----
@@ -156,33 +83,45 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const navigateToJsonWithContent = React.useCallback(
     (jsonContent: string) => {
       onOpenChange(false);
-      // 用 hash 携带内容，JSON 工具会读取并预填
-      router.push(`/tools/json-formatter#json=${encodeURIComponent(jsonContent)}`);
+      sendJson(jsonContent);
+      router.push('/tools/json-formatter/');
     },
     [onOpenChange, router],
   );
 
   // ---- 搜索结果 ----
   const scoredResults = React.useMemo(
-    () => searchToolsFuzzy(search),
+    () => searchTools(search),
     [search],
   );
 
   // 按分类分组
   const groupedResults = React.useMemo(() => {
     const groups: Record<string, ToolMeta[]> = {};
-    for (const { tool } of scoredResults) {
-      if (!groups[tool.category]) groups[tool.category] = [];
-      groups[tool.category].push(tool);
+    for (const tool of scoredResults) {
+      const key = search.trim() ? 'matches' : tool.category;
+      (groups[key] ??= []).push(tool);
     }
     return groups;
-  }, [scoredResults]);
+  }, [scoredResults, search]);
 
   // ---- Smart Paste JSON 识别 ----
   const isJsonDetected = React.useMemo(
     () => tryParseJson(search),
     [search],
   );
+
+  // 按一次面板会话统计。只记录是否命中，绝不发送查询文本。
+  const outcome = React.useRef<string | null>(null);
+  React.useEffect(() => {
+    if (open) {
+      outcome.current = search.trim() && !isJsonDetected
+        ? (scoredResults.length ? 'hit' : 'empty') : null;
+    } else if (outcome.current) {
+      track('tool_search', { category: 'navigation', label: outcome.current });
+      outcome.current = null;
+    }
+  }, [open, search, isJsonDetected, scoredResults]);
 
   // ---- 处理选中项 ----
   const handleSelect = React.useCallback(
@@ -199,8 +138,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         return;
       }
       if (value.startsWith('json-format:')) {
-        const content = value.slice('json-format:'.length);
-        navigateToJsonWithContent(content);
+        navigateToJsonWithContent(search);
         return;
       }
       if (value.startsWith('tool:')) {
@@ -210,15 +148,15 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         return;
       }
     },
-    [navigate, navigateToJsonWithContent, onOpenChange, setTheme],
+    [navigate, navigateToJsonWithContent, onOpenChange, setTheme, search],
   );
 
   return (
-    <CommandDialog open={open} onOpenChange={onOpenChange}>
+    <CommandDialog shouldFilter={false} open={open} onOpenChange={onOpenChange}>
       <CommandInput
         value={search}
         onValueChange={setSearch}
-        placeholder="搜索工具、页面，或粘贴 JSON 自动识别..."
+        placeholder="搜索工具，或粘贴 JSON 自动识别..."
       />
       <CommandList>
         <CommandEmpty>
@@ -229,7 +167,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         {isJsonDetected && (
           <CommandGroup heading="智能识别">
             <CommandItem
-              value={`json-format:${search}`}
+              value="json-format:"
               onSelect={handleSelect}
               className="gap-3"
             >
@@ -256,11 +194,10 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             {isJsonDetected && <CommandSeparator />}
             {Object.entries(groupedResults).map(([category, tools]) => {
               const cat = TOOL_CATEGORIES[category as keyof typeof TOOL_CATEGORIES];
-              const Icon = tools[0] ? resolveIcon(tools[0].icon) : null;
               return (
                 <CommandGroup
                   key={category}
-                  heading={cat?.label ?? category}
+                  heading={cat?.label ?? '搜索结果'}
                 >
                   {tools.map((tool) => {
                     const ToolIcon = resolveIcon(tool.icon);
@@ -292,8 +229,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           </>
         )}
 
-        {/* ===== 页面导航（仅无搜索或搜索词很短时显示） ===== */}
-        {(!search || search.length <= 1) && (
+        {/* ===== 页面导航（仅无搜索时显示） ===== */}
+        {!search.trim() && (
           <>
             <CommandSeparator />
             <CommandGroup heading="页面导航">

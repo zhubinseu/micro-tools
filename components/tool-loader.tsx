@@ -1,5 +1,9 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+import { getToolById } from '@/lib/registry';
+import { useToolStore } from '@/store/tool-store';
+import { track } from '@/lib/analytics';
 import dynamic from 'next/dynamic';
 import { Loader2 } from 'lucide-react';
 
@@ -99,6 +103,14 @@ interface ToolLoaderProps {
  * 如果 id 未在映射表中注册，渲染空占位（理论上不会发生——动态路由已做 notFound 兜底）
  */
 export function ToolLoader({ id }: ToolLoaderProps) {
+  const viewed = useRef('');
+  useEffect(() => {
+    const tool = getToolById(id);
+    if (!tool || viewed.current === id) return;
+    viewed.current = id;
+    useToolStore.getState().recordUse(id, tool.name);
+    track('tool_viewed', { category: tool.category, label: id });
+  }, [id]);
   const Component = TOOL_COMPONENTS[id];
   if (!Component) {
     return (

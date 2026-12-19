@@ -62,6 +62,7 @@ interface WorkspaceProps {
   children:
     | React.ReactNode
     | ((controller: WorkspaceController) => React.ReactNode);
+  onClearInput?: () => void;
   /** 输入面板标题，默认 "输入" */
   inputTitle?: string;
   /** 输出面板标题，默认 "输出" */
@@ -115,6 +116,7 @@ interface WorkspaceProps {
  */
 export function Workspace({
   toolId,
+  onClearInput,
   children,
   inputTitle = '输入',
   outputTitle = '输出',
@@ -162,13 +164,14 @@ export function Workspace({
 
   // ---- 工具栏动作 ----
   const handleClearInput = useCallback(() => {
+    onClearInput?.();
     setInputState('');
     // 聚焦回输入区，提升键盘体验
     const textarea = containerRef.current?.querySelector<HTMLTextAreaElement>(
       '[data-workspace-input="true"]',
     );
     textarea?.focus();
-  }, []);
+  }, [onClearInput]);
 
   const handleCopyOutput = useCallback(async () => {
     if (!output) return;
@@ -216,7 +219,7 @@ export function Workspace({
           toolName={tool?.name ?? toolId}
           copied={copied}
           hasOutput={!!output}
-          hasInput={!!input}
+          hasInput={!!input || !!onClearInput}
           isFavorite={isFavorite}
           isFullscreen={isFullscreen}
           fsSupported={fsSupported}

@@ -83,31 +83,31 @@ export const TOOL_CATEGORIES: Record<
   },
   converter: {
     label: '转换器',
-    description: '单位、进制、时间等数值与格式转换',
+    description: '二进制、八进制、十进制和十六进制互转',
   },
   encoder: {
     label: '编解码',
-    description: 'Base64、URL、Hex 等编解码工具',
+    description: 'Base64 与 URL 编码和解码',
   },
   formatter: {
     label: '格式化',
-    description: 'JSON、XML、SQL 等代码格式化工具',
+    description: '美化、压缩和校验 JSON',
   },
   generator: {
     label: '生成器',
     description: 'UUID、密码、Lorem 等内容生成工具',
   },
   editor: {
-    label: '编辑器',
-    description: 'Markdown 等本地优先的文档编辑工作台，内容不出浏览器',
+    label: '文本与办公',
+    description: '编辑 Markdown 文稿，统计字数与阅读时间',
   },
   media: {
     label: '图片与媒体',
     description: '图片压缩、格式转换等媒体处理工具',
   },
   physics: {
-    label: '物理模拟',
-    description: '基于 Matter.js 的 2D 物理引擎可视化与配置工具',
+    label: '技术实验',
+    description: '体验物理引擎与浏览器后台计算',
   },
 };
 
@@ -165,8 +165,8 @@ export const TOOL_REGISTRY: ToolMeta[] = [
     id: 'word-counter',
     name: '字数统计器',
     description: '实时统计字符数、单词数、行数、句子数及预计阅读时间',
-    category: 'converter',
-    keywords: ['word', 'count', 'character', 'letter', '字数', '统计', '阅读时间'],
+    category: 'editor',
+    keywords: ['word', 'count', 'character', 'letter', '字数', '统计', '字数统计', 'zstj', 'zishutongji', '阅读时间'],
     icon: 'Type',
     componentPath: '@/components/tools/word-counter',
     runtime: 'client',
@@ -199,7 +199,7 @@ export const TOOL_REGISTRY: ToolMeta[] = [
     id: 'heavy-compute-demo',
     name: 'Web Worker 计算演示',
     description: '将大数组求和/排序/统计等重型计算卸载到后台 Worker，UI 保持流畅',
-    category: 'converter',
+    category: 'physics',
     keywords: ['worker', 'web worker', 'wasm', 'compute', 'heavy', 'background', '计算', '后台', 'worker demo'],
     icon: 'Cpu',
     componentPath: '@/components/tools/heavy-compute-demo',
@@ -210,9 +210,9 @@ export const TOOL_REGISTRY: ToolMeta[] = [
   {
     id: 'image-compressor',
     name: '图片压缩与格式转换',
-    description: '拖拽多图本地压缩，支持质量/尺寸调节与 PNG/JPEG/WebP 格式互转，零上传',
+    description: '批量压缩到指定 KB，调整图片尺寸，转换 JPG、PNG 和 WebP。',
     category: 'media',
-    keywords: ['image', 'compress', 'compressor', 'resize', 'webp', 'jpeg', 'png', 'canvas', '图片', '压缩', '格式转换', '缩放'],
+    keywords: ['image', 'compress', 'compressor', 'resize', 'webp', 'jpeg', 'png', 'canvas', '图片', '压缩', '格式转换', '缩放', '照片压缩', '压缩照片', '图片压缩', '改尺寸', '证件照', 'jpg', 'tpys', 'tupianyasuo'],
     icon: 'Images',
     componentPath: '@/components/tools/image-compressor',
     runtime: 'client',
@@ -220,9 +220,9 @@ export const TOOL_REGISTRY: ToolMeta[] = [
   {
     id: 'icon-extractor',
     name: '图标提取器',
-    description: '框选图片区域，自动识别并分离其中多个图标，去背景导出为透明 PNG，纯本地处理',
+    description: '从白底截图拆出多个图标，去除背景，打包下载透明 PNG。',
     category: 'media',
-    keywords: ['icon', 'extract', 'extractor', 'crop', 'transparent', 'png', 'background', 'remove', 'connected', '图标', '提取', '抠图', '去背景', '透明', '裁剪', '分离'],
+    keywords: ['icon', 'extract', 'extractor', 'crop', 'transparent', 'png', 'background', 'remove', 'connected', '图标', '提取', '抠图', '去背景', '透明', '裁剪', '分离', '切图', '提取图标', '拆图', 'tbtq', 'tubiaotiqu'],
     icon: 'Scissors',
     componentPath: '@/components/tools/icon-extractor',
     runtime: 'client',
@@ -288,16 +288,34 @@ export function getToolsByCategory(): Record<ToolCategory, ToolMeta[]> {
   return grouped;
 }
 
-/** 按关键词搜索工具（匹配 id / name / keywords，不区分大小写） */
+function normalize(value: string) {
+  return value.normalize('NFKC').toLowerCase().replace(/[\s_-]+/g, '');
+}
+
+function match(query: string, value: string) {
+  const text = normalize(value);
+  if (query === text) return 100;
+  if (text.startsWith(query)) return 75;
+  if (text.includes(query)) return 50;
+  // 允许省略工具名中的部分字，如“图压”。不跨字段拼接。
+  let index = 0;
+  for (const c of text) if (c === query[index]) index++;
+  return index === query.length ? 10 : 0;
+}
+
 export function searchTools(query: string): ToolMeta[] {
-  const q = query.trim().toLowerCase();
+  const q = normalize(query);
   if (!q) return TOOL_REGISTRY;
-  return TOOL_REGISTRY.filter((t) => {
-    return (
-      t.id.toLowerCase().includes(q) ||
-      t.name.toLowerCase().includes(q) ||
-      t.description.toLowerCase().includes(q) ||
-      t.keywords.some((k) => k.toLowerCase().includes(q))
-    );
-  });
+  const imageIntent = /^(jpe?g|png|webp)(转|to|→)(jpe?g|png|webp)$/.test(q)
+    || /^(图片|照片)?(压缩到?)?\d+(kb|mb)(以内)?$/.test(q);
+  return TOOL_REGISTRY.map(tool => ({
+    tool,
+    score: Math.max(
+      imageIntent && tool.id === 'image-compressor' ? 150 : 0,
+      match(q, tool.name) * 1.25,
+      ...[tool.id, ...tool.keywords].map(field => match(q, field)),
+      match(q, TOOL_CATEGORIES[tool.category].label) * 0.4,
+      normalize(tool.description).includes(q) ? 15 : 0,
+    ),
+  })).filter(row => row.score > 0).sort((a, b) => b.score - a.score).map(row => row.tool);
 }

@@ -1,5 +1,7 @@
 'use client';
 
+import { takeJson } from '@/lib/json-transfer';
+
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
@@ -78,7 +80,17 @@ function JsonInner({
 }: InnerProps) {
   const [error, setError] = useState<string | null>(null);
 
-  // 读取 URL hash 中的预填内容（从命令面板"Format JSON with JSON Tool"跳转）
+  useEffect(() => {
+    const receive = () => {
+      const preset = takeJson();
+      if (preset) setInput(preset);
+    };
+    receive();
+    window.addEventListener('bayaba:json', receive);
+    return () => window.removeEventListener('bayaba:json', receive);
+  }, [setInput]);
+
+  // 兼容旧版预填链接
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const hash = window.location.hash;
