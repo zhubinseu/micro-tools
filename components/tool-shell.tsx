@@ -50,6 +50,14 @@ export function ToolShell({ tool, children }: ToolShellProps) {
           <p>若仍超限且允许改变尺寸，可勾选自动缩小。PNG 无法调节画质，需要保留透明区域时也可以选择 WebP。导出 JPEG 会把透明区域填为白色。</p>
         </section>
       )}
+      {tool.id === 'id-photo' && (
+        <section className="mt-8 space-y-2 text-sm leading-6">
+          <h2 className="text-lg font-semibold">怎样制作报名照和打印版？</h2>
+          <p>选择光线均匀、背景单一的正面照。按报名页面给出的像素选规格或自定义宽高，放大后拖动定位。若换底时衣领或头发边缘变色，请降低容差或保留原背景。</p>
+          <p>电子版可选 JPG 并填写 KB 上限，1 KB 按 1000 字节计算。6 寸打印版独立导出为 1800 × 1200 像素、300 dpi 的 JPG，不应用单张大小限制。打印时使用 6 × 4 英寸相纸，按原尺寸输出并关闭自动裁切。</p>
+          <p>此工具不审核证件规范。请核实接收方对底色、留白、头部比例和是否允许换底的要求。</p>
+        </section>
+      )}
       {related.length > 0 && (
         <nav aria-label="相关工具" className="mt-8 flex flex-wrap gap-4 border-t pt-5 text-sm">
           <span className="text-muted-foreground">相关工具</span>

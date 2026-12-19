@@ -50,11 +50,19 @@ export default function HomePage() {
         <h1 className="text-xl font-bold tracking-tight sm:text-4xl">好用的在线工具，<span className="text-indigo-600 dark:text-indigo-300">打开即用</span></h1>
         <p className="mt-4 text-sm text-slate-600 dark:text-slate-300 sm:text-base">图片处理、文本办公与开发工具，无需注册，文件在浏览器本地处理。</p>
         <button onClick={() => setOpen(true)} aria-label="搜索工具" className="mx-auto mt-7 flex h-14 w-full max-w-xl items-center gap-3 rounded-2xl border bg-background px-4 text-left text-sm text-muted-foreground shadow-md shadow-indigo-900/5 transition hover:border-indigo-400">
-          <Search size={20} />搜索图片压缩、图标、JSON…
+          <Search size={20} />搜索图片压缩、证件照、JSON…
           <ArrowRight size={18} className="ml-auto shrink-0" />
         </button>
       </section>
       <PersonalLinks />
+      <nav aria-label="图片处理工具" className="mt-6 flex flex-wrap items-center gap-2 text-sm">
+        <h2 className="mr-2 font-semibold">图片处理</h2>
+        {groups.media.map(tool => (
+          <Link key={tool.id} href={`/tools/${tool.id}/`} className="rounded-lg bg-muted px-3 py-2 hover:bg-indigo-100 hover:text-indigo-800">
+            {tool.id === 'image-compressor' ? '压缩转换' : tool.name}
+          </Link>
+        ))}
+      </nav>
       <section className="mt-8">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-xl font-bold">精选工具</h2>
