@@ -3,7 +3,7 @@ import { ChevronLeft } from 'lucide-react';
 
 import { Separator } from '@/components/ui/separator';
 import { resolveIcon } from '@/components/icon-resolver';
-import { type ToolMeta } from '@/lib/registry';
+import { TOOL_REGISTRY, type ToolMeta } from '@/lib/registry';
 
 interface ToolShellProps {
   tool: ToolMeta;
@@ -17,6 +17,7 @@ interface ToolShellProps {
  * 所有工具共享此布局，工具组件只负责渲染交互 UI。
  */
 export function ToolShell({ tool, children }: ToolShellProps) {
+  const related = TOOL_REGISTRY.filter(t => t.id !== tool.id && t.category === tool.category);
   const Icon = resolveIcon(tool.icon);
 
   return (
@@ -36,25 +37,25 @@ export function ToolShell({ tool, children }: ToolShellProps) {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{tool.name}</h1>
           <p className="mt-1 text-muted-foreground">{tool.description}</p>
-          <div className="mt-2 flex items-center gap-2">
-            <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-              {tool.runtime === 'edge' ? 'Edge API' : '客户端计算'}
-            </span>
-            {tool.keywords.slice(0, 3).map((kw) => (
-              <span
-                key={kw}
-                className="inline-flex items-center rounded-full bg-primary/5 px-2 py-0.5 text-xs text-muted-foreground"
-              >
-                {kw}
-              </span>
-            ))}
-          </div>
         </div>
       </div>
 
       <Separator className="mb-8" />
 
       <div className="space-y-6">{children}</div>
+      {tool.id === 'image-compressor' && (
+        <section className="mt-8 space-y-2 text-sm leading-6">
+          <h2 className="text-lg font-semibold">怎样把报名照片压到 200 KB 以内？</h2>
+          <p>选择照片，设置每张上限为 200 KB，按报名要求选择 JPEG 或其他格式。先保留原尺寸，核对结果栏中的字节数和尺寸后再下载。</p>
+          <p>若仍超限且允许改变尺寸，可勾选自动缩小。PNG 无法调节画质，需要保留透明区域时也可以选择 WebP。导出 JPEG 会把透明区域填为白色。</p>
+        </section>
+      )}
+      {related.length > 0 && (
+        <nav aria-label="相关工具" className="mt-8 flex flex-wrap gap-4 border-t pt-5 text-sm">
+          <span className="text-muted-foreground">相关工具</span>
+          {related.map(t => <Link key={t.id} className="hover:underline" href={`/tools/${t.id}/`}>{t.name}</Link>)}
+        </nav>
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useTheme } from 'next-themes';
-import { Moon, Sun, Wrench, Search } from 'lucide-react';
+import { Moon, Sun, Layers, Search } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -21,16 +21,16 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container flex h-16 items-center justify-between">
+      <div className="container flex h-16 max-w-6xl px-4 sm:px-8 items-center justify-between">
         <Link href="/" className="flex items-center gap-2">
-          <Wrench className="h-6 w-6 text-primary" />
-          <span className="text-lg font-bold tracking-tight">Micro-Tools</span>
+          <Layers className="h-8 w-8 rounded-xl bg-indigo-600 p-1.5 text-white" />
+          <span className="text-base font-bold tracking-tight sm:text-lg">Bayaba 工具箱</span>
         </Link>
 
-        <nav className="flex items-center gap-6 text-sm font-medium">
+        <nav className="flex items-center gap-3 sm:gap-6 text-sm font-medium">
           <Link
             href="/"
-            className="text-foreground/60 transition-colors hover:text-foreground"
+            className="hidden sm:block text-foreground/70 transition-colors hover:text-foreground"
           >
             首页
           </Link>
@@ -40,20 +40,21 @@ export function SiteHeader() {
           >
             工具集
           </Link>
-          <a
-            href="https://game.bayaba.top"
-            target="_blank"
-            rel="noreferrer"
-            className="text-foreground/60 transition-colors hover:text-foreground"
-          >
-            游戏
-          </a>
-          <Link
-            href="/tools/mbti-test"
-            className="text-foreground/60 transition-colors hover:text-foreground"
-          >
-            MBTI 测试
-          </Link>
+          <DropdownMenu>
+            <DropdownMenuTrigger className="text-foreground/70 hover:text-foreground">
+              娱乐
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="center">
+              <DropdownMenuItem asChild><Link href="/tools/mbti-test/">MBTI 人格测试</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link href="/tools/sbti-test/">SBTI 趣味测评</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <a href="https://game.bayaba.top/" target="_blank" rel="noreferrer">小游戏 ↗</a>
+              </DropdownMenuItem>
+              <p className="max-w-52 px-2 py-1 text-xs text-muted-foreground">
+                游戏在新窗口打开。如遇超时，可先体验站内测评。
+              </p>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </nav>
 
         <div className="flex items-center gap-2">

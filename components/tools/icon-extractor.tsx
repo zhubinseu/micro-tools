@@ -27,6 +27,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
+import { downloadImages, mediaEvent } from '@/lib/image-output';
 import { cn } from '@/lib/utils';
 import {
   extractIcons,
@@ -68,6 +69,31 @@ interface LoadedImage {
   url: string;
 }
 
+// The 4 × 3 sheet is drawn locally, so trying the tool requires no file or network.
+async function sampleSheet() {
+  const sheet = document.createElement('canvas');
+  sheet.width = 640;
+  sheet.height = 480;
+  const ctx = sheet.getContext('2d');
+  if (!ctx) throw new Error('无法加载示例');
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, sheet.width, sheet.height);
+  const paths = [
+    'M0 -46 L48 0 H34 V42 H-34 V0 H-48 Z',
+    'M-48 0 L-24 -42 H24 L48 0 L24 42 H-24 Z',
+    'M-45 0 A45 45 0 1 0 45 0 A45 45 0 1 0 -45 0',
+    'M0 -50 L14 -16 L50 -14 L22 10 L31 46 L0 25 L-31 46 L-22 10 L-50 -14 L-14 -16 Z',
+  ];
+  for (let i = 0; i < 12; i++) {
+    ctx.save();
+    ctx.translate(80 + i % 4 * 160, 80 + Math.floor(i / 4) * 160);
+    ctx.fillStyle = ['#4f46e5', '#0d9488', '#e56d22', '#c43c7a'][i % 4];
+    ctx.fill(new Path2D(paths[(i + Math.floor(i / 4)) % 4]));
+    ctx.restore();
+  }
+  return new File([await canvasToPngBlob(sheet)], 'sample.png', { type: 'image/png' });
+}
+
 export default function IconExtractor() {
   const [image, setImage] = useState<LoadedImage | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -103,7 +129,7 @@ export default function IconExtractor() {
   const dragRef = useRef<{ startX: number; startY: number } | null>(null);
 
   // ---- 文件上传 ----
-  const handleFiles = useCallback(async (fileList: FileList | File[]) => {
+  const handleFiles = useCallback(async (fileList: FileList | File[], sample = false) => {
     const file = Array.from(fileList).find((f) => ACCEPTED_TYPES.includes(f.type));
     if (!file) {
       setError('请选择 PNG、JPEG 或 WebP 格式的图片');
@@ -112,17 +138,18 @@ export default function IconExtractor() {
     setError(null);
     try {
       const loaded = await loadImageElement(file);
-      setImage((prev) => {
-        if (prev) URL.revokeObjectURL(prev.url);
-        return loaded;
-      });
-      setSelection(null);
+      setImage(loaded);
+      setSelection(sample ? { x: 0, y: 0, width: loaded.width, height: loaded.height } : null);
       setIcons([]);
       setZoom(1);
     } catch {
       setError('图片加载失败，请重试');
     }
   }, []);
+
+  useEffect(() => () => {
+    if (image) URL.revokeObjectURL(image.url);
+  }, [image]);
 
   // ---- 渲染离屏 source 画布（图片变化时）----
   useEffect(() => {
@@ -227,22 +254,28 @@ export default function IconExtractor() {
   useEffect(() => {
     if (!image || !selection || selection.width < 5 || selection.height < 5) {
       setIcons([]);
+      setIsProcessing(false);
       return;
     }
     const src = sourceCanvasRef.current;
     if (!src) return;
 
+    setError(null);
+    setIcons([]);
     setIsProcessing(true);
     let cancelled = false;
     const timer = setTimeout(() => {
       try {
+        mediaEvent('icon-extractor', 'started', 'selection');
         const result = extractIcons(src, selection, options);
         if (!cancelled) {
+          mediaEvent('icon-extractor', result.length ? 'completed' : 'failed', result.length ? 'icons' : 'empty');
           setIcons(result);
           setIsProcessing(false);
         }
       } catch (err) {
         if (!cancelled) {
+          mediaEvent('icon-extractor', 'failed', 'extract');
           setError(err instanceof Error ? err.message : '提取失败');
           setIcons([]);
           setIsProcessing(false);
@@ -280,31 +313,45 @@ export default function IconExtractor() {
 
   // ---- 下载 ----
   const handleDownloadOne = useCallback(async (icon: ExtractedIcon) => {
-    const blob = await canvasToPngBlob(icon.canvas);
-    downloadBlob(blob, `icon-${icon.index + 1}.png`);
+    try {
+      downloadBlob(await canvasToPngBlob(icon.canvas), `icon-${icon.index + 1}.png`);
+      mediaEvent('icon-extractor', 'exported', 'single');
+    } catch {
+      setError('导出失败，请重新框选。');
+      mediaEvent('icon-extractor', 'failed', 'single');
+    }
   }, []);
 
   const handleDownloadAll = useCallback(async () => {
-    for (let i = 0; i < icons.length; i++) {
-      const blob = await canvasToPngBlob(icons[i].canvas);
-      downloadBlob(blob, `icon-${icons[i].index + 1}.png`);
-      await new Promise((r) => setTimeout(r, 150));
+    try {
+      const entries = [];
+      for (const icon of icons) {
+        entries.push({ name: 'icon.png', blob: await canvasToPngBlob(icon.canvas) });
+      }
+      await downloadImages(entries, 'bayaba-icons.zip');
+      mediaEvent('icon-extractor', 'exported', 'zip');
+    } catch {
+      setError('打包失败，请缩小选区或逐个下载。');
+      mediaEvent('icon-extractor', 'failed', 'zip');
     }
   }, [icons]);
 
   const handleReset = useCallback(() => {
-    if (image) URL.revokeObjectURL(image.url);
     setImage(null);
     setSelection(null);
     setIcons([]);
     setZoom(1);
     setError(null);
-  }, [image]);
+  }, []);
 
   // ---- 渲染 ----
   if (!image) {
     return (
       <>
+        <Button variant="outline" onClick={async () => {
+          try { await handleFiles([await sampleSheet()], true); }
+          catch { setError('示例加载失败，请选择本地图片。'); }
+        }}>试用 12 个图标的示例图</Button>
         <Dropzone
           isDragging={isDragging}
           setIsDragging={setIsDragging}
@@ -321,9 +368,10 @@ export default function IconExtractor() {
 
   return (
     <>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex flex-col gap-4 lg:flex-row">
         {/* 左侧：原始图预览 + 控制 */}
-        <div className="flex flex-1 flex-col gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
           {/* 可点击的预览卡片：点击弹出大画布框选 */}
           <button
             type="button"
@@ -350,6 +398,29 @@ export default function IconExtractor() {
             )}
           </button>
 
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Button size="sm" variant="outline" onClick={() => {
+              const src = sourceCanvasRef.current;
+              if (src) setSelection({ x: 0, y: 0, width: src.width, height: src.height });
+            }}>选中整图</Button>
+            {hasValidSelection && selection && (['x', 'y', 'width', 'height'] as const).map((key, i) => (
+              <label key={key} className="flex items-center gap-1">
+                {['左', '上', '宽', '高'][i]}
+                <input type="number" className="w-16 rounded border bg-background p-1.5"
+                  value={Math.round(selection[key])} min={i < 2 ? 0 : 5}
+                  onChange={e => {
+                    const src = sourceCanvasRef.current;
+                    if (!src) return;
+                    const next = { ...selection, [key]: Math.round(Number(e.target.value)) };
+                    next.x = Math.min(src.width - 5, Math.max(0, next.x));
+                    next.y = Math.min(src.height - 5, Math.max(0, next.y));
+                    next.width = Math.min(src.width - next.x, Math.max(5, next.width));
+                    next.height = Math.min(src.height - next.y, Math.max(5, next.height));
+                    setSelection(next);
+                  }} />
+              </label>
+            ))}
+          </div>
           {/* 控制台 */}
           <ControlsDock
             threshold={threshold}
@@ -685,7 +756,7 @@ function Dropzone({ isDragging, setIsDragging, onFiles, error }: DropzoneProps) 
       <div className="mt-2 max-w-md rounded-lg border bg-muted/30 p-4 text-xs text-muted-foreground">
         <p className="mb-2 font-semibold text-foreground">使用说明</p>
         <ol className="list-inside list-decimal space-y-1">
-          <li>上传一张包含多个图标的图片（推荐白底截图）</li>
+          <li>选择一张包含多个图标的图片（推荐白底截图）</li>
           <li>点击原始图区域，弹出大画布</li>
           <li>在图片上拖拽鼠标框选区域，可放大后精准框选</li>
           <li>工具自动识别区域内的独立图标并去背景</li>
@@ -897,10 +968,10 @@ function ResultsPanel({
           size="sm"
           onClick={onDownloadAll}
           className="ml-auto"
-          aria-label="下载所有图标为 PNG"
+          aria-label="打包下载 PNG 图标 ZIP"
         >
           <Download className="mr-1.5 h-3.5 w-3.5" />
-          全部下载
+          下载 ZIP
         </Button>
       </div>
 

@@ -26,22 +26,22 @@ import { TOOL_CATEGORIES } from '@/lib/registry';
 export const SITE_URL = 'https://bayaba.top';
 
 /** 站点名称 */
-export const SITE_NAME = 'Micro-Tools';
+export const SITE_NAME = 'Bayaba 工具箱';
 
 /** 站点简称（用于 OpenGraph site_name） */
-export const SITE_SHORT_NAME = 'Micro-Tools';
+export const SITE_SHORT_NAME = 'Bayaba 工具箱';
 
 /** 站点默认描述 */
 export const SITE_DESCRIPTION =
-  '一组运行在 Cloudflare 边缘的微型在线工具：哈希、编码、转换、计算、物理模拟，全部在浏览器本地完成，无需上传。';
+  '免费在线压缩图片、提取透明图标、编辑 Markdown 和格式化 JSON。无需注册，文件在浏览器本地处理。';
 
 /** 站点默认关键词 */
 export const SITE_KEYWORDS = [
   'micro-tools',
   '在线工具',
-  'edge',
-  'wasm',
-  'cloudflare',
+  '图片压缩',
+  '图标提取',
+  'Markdown 编辑器',
   '浏览器工具',
   '本地计算',
   '零上传',
@@ -67,7 +67,7 @@ const CATEGORY_TO_SCHEMA: Record<ToolCategory, string> = {
   encoder: 'DeveloperApplication',
   formatter: 'DeveloperApplication',
   generator: 'UtilitiesApplication',
-  editor: 'DeveloperApplication',
+  editor: 'BusinessApplication',
   media: 'MultimediaApplication',
   physics: 'EducationalApplication',
   quiz: 'EducationalApplication',
@@ -85,7 +85,7 @@ export function absoluteUrl(path: string = '/'): string {
 
 /** 获取工具详情页完整 URL */
 export function toolUrl(toolId: string): string {
-  return absoluteUrl(`/tools/${toolId}`);
+  return absoluteUrl(`/tools/${toolId}/`);
 }
 
 // ---------------------------------------------------------------------------
@@ -136,10 +136,6 @@ export function buildSoftwareApplicationJsonLd(tool: ToolMeta): Record<string, u
       '支持桌面端和移动端',
       '无需注册，即开即用',
     ],
-    // 软件版本
-    softwareVersion: '1.0.0',
-    // 日期（使用构建时常量）
-    datePublished: '2024-01-01',
     inLanguage: 'zh-CN',
   };
 }
@@ -168,13 +164,13 @@ export function buildBreadcrumbJsonLd(tool: ToolMeta): Record<string, unknown> {
         '@type': 'ListItem',
         position: 2,
         name: '工具集',
-        item: absoluteUrl('/tools'),
+        item: absoluteUrl('/tools/'),
       },
       {
         '@type': 'ListItem',
         position: 3,
         name: categoryLabel,
-        item: absoluteUrl('/tools'),
+        item: absoluteUrl(`/tools/#${tool.category}`),
       },
       {
         '@type': 'ListItem',
@@ -189,9 +185,6 @@ export function buildBreadcrumbJsonLd(tool: ToolMeta): Record<string, unknown> {
 /**
  * 生成 WebSite JSON-LD（站点级，注入到 layout.tsx）
  *
- * 配合 Google Sitelinks Search Box 使用。
- *
- * @see https://developers.google.com/search/docs/appearance/structured-data/sitelinks-searchbox
  */
 export function buildWebSiteJsonLd(): Record<string, unknown> {
   return {
@@ -201,14 +194,6 @@ export function buildWebSiteJsonLd(): Record<string, unknown> {
     url: SITE_URL,
     description: SITE_DESCRIPTION,
     inLanguage: 'zh-CN',
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: {
-        '@type': 'EntryPoint',
-        urlTemplate: `${SITE_URL}/tools?q={search_term_string}`,
-      },
-      'query-input': 'required name=search_term_string',
-    },
   };
 }
 
