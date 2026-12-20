@@ -1,5 +1,7 @@
 'use client';
 
+import { english } from '@/lib/locale';
+import { LocalizedError } from '@/lib/localized-error';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowUp, Download, ImagePlus, LockKeyhole, RotateCcw, X } from 'lucide-react';
@@ -146,7 +148,7 @@ function Editor({ mode }: { mode: Mode }) {
         const src = await loadSource(file);
         controller.signal.throwIfAborted();
         pixels += src.w * src.h;
-        if (pixels > 48000000) throw Error('本批图片总像素超过 4800 万，请分批处理。');
+        if (pixels > 48000000) throw new LocalizedError('本批图片总像素超过 4800 万，请分批处理。');
         list.push(src);
       }
       itemsSet(list);
@@ -182,7 +184,7 @@ function Editor({ mode }: { mode: Mode }) {
     } catch (e) {
       if (!controller.signal.aborted) {
         fail(
-          e instanceof Error && /[\u4e00-\u9fff]/.test(e.message)
+          e instanceof LocalizedError
             ? e.message
             : '导出失败，请减少图片数量或降低尺寸。',
         );
@@ -335,7 +337,7 @@ function Editor({ mode }: { mode: Mode }) {
             <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-xs">
               <span className="font-medium tabular-nums">
                 {output ? output.w + ' × ' + output.h + (pdf ? ' pt' : ' px') : '等待预览'}
-                {pdf && current ? ' · 第 ' + (index + 1) + ' / ' + items.length + ' 页' : ''}
+                {pdf && current ? ' · 第 ' + (index + 1) + ' / ' + items.length + (english ? '' : ' 页') : ''}
                 {output && mode === 'image-split' ? ' · ' + output.boxes.length + ' 张' : ''}
               </span>
               {canDrag && (
@@ -375,7 +377,7 @@ function Editor({ mode }: { mode: Mode }) {
                 </button>
                 <button
                   className="p-2 disabled:opacity-25"
-                  aria-label={'上移第' + (i + 1) + '张'}
+                  aria-label={'上移第' + (i + 1) + (english ? '' : '张')}
                   disabled={i === 0}
                   onClick={() => move(i, -1)}
                 >
@@ -383,13 +385,13 @@ function Editor({ mode }: { mode: Mode }) {
                 </button>
                 <button
                   className="p-2 disabled:opacity-25"
-                  aria-label={'下移第' + (i + 1) + '张'}
+                  aria-label={'下移第' + (i + 1) + (english ? '' : '张')}
                   disabled={i === items.length - 1}
                   onClick={() => move(i, 1)}
                 >
                   <ArrowDown size={15} />
                 </button>
-                <button className="p-2" aria-label={'移除第' + (i + 1) + '张'} onClick={() => remove(i)}>
+                <button className="p-2" aria-label={'移除第' + (i + 1) + (english ? '' : '张')} onClick={() => remove(i)}>
                   <X size={15} />
                 </button>
               </div>

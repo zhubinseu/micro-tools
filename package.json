@@ -4,8 +4,8 @@
   "private": true,
   "description": "Micro-Tools - 一组运行在边缘的微型在线工具集合",
   "scripts": {
-    "predev": "node scripts/prepare-pdf.mjs",
-    "prebuild": "node scripts/prepare-pdf.mjs",
+    "predev": "node scripts/prepare-pdf.mjs && node scripts/localize.mjs",
+    "prebuild": "node scripts/prepare-pdf.mjs && node scripts/localize.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -13,7 +13,9 @@
     "type-check": "tsc --noEmit",
     "build:worker": "wrangler deploy --dry-run",
     "deploy": "wrangler pages deploy out",
-    "preview": "npx serve out"
+    "preview": "npx serve out",
+    "pretype-check": "node scripts/localize.mjs",
+    "prelint": "node scripts/localize.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.10.4",

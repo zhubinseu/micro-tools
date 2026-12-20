@@ -1,11 +1,12 @@
 import type { MetadataRoute } from 'next';
 import { TOOL_REGISTRY } from '@/lib/registry';
 import { absoluteUrl, toolUrl } from '@/lib/seo';
+import { pageLinks } from '@/i18n/urls';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    { url: absoluteUrl('/') },
-    { url: absoluteUrl('/tools/') },
-    ...TOOL_REGISTRY.map(tool => ({ url: toolUrl(tool.id) })),
-  ];
+  const pages = [absoluteUrl('/'), absoluteUrl('/tools/'), ...TOOL_REGISTRY.map(tool => toolUrl(tool.id))];
+  return pages.flatMap(zh => {
+    const { languages } = pageLinks(zh);
+    return [zh, languages.en].map(url => ({ url, alternates: { languages } }));
+  });
 }

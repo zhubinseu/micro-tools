@@ -1,5 +1,7 @@
 'use client';
 
+import { english, pageNumber } from '@/lib/locale';
+import { LocalizedError } from '@/lib/localized-error';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
@@ -42,7 +44,7 @@ function Thumbnail({ page, large = false }: { page: Page; large?: boolean }) {
     const controller = new AbortController();
     const canvas = document.createElement('canvas');
     canvas.className = large ? 'max-h-[68vh] max-w-full shadow' : 'max-h-36 max-w-full shadow-sm';
-    canvas.setAttribute('aria-label', '原文第 ' + page.number + ' 页');
+    canvas.setAttribute('aria-label', english ? 'Original page ' + page.number : '原文第 ' + page.number + ' 页');
     setError(false);
     paint(page, canvas, controller.signal, { max: large ? 1600 : 280 })
       .then(() => {
@@ -143,18 +145,18 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
     try {
       if (example) list = merge ? [await demoPdf(), await demoPdf(true)] : [await demoPdf()];
       if (next.length + list.length > (merge ? 20 : 1))
-        throw Error(merge ? '一次最多合并 20 份 PDF。' : '此工具每次处理一份 PDF。');
+        throw new LocalizedError(merge ? '一次最多合并 20 份 PDF。' : '此工具每次处理一份 PDF。');
       if (list.some((f) => !(/\.pdf$/i.test(f.name) || f.type === 'application/pdf')))
-        throw Error('请选择 PDF 文件。');
+        throw new LocalizedError('请选择 PDF 文件。');
       if ([...next, ...list].reduce((a, f) => a + f.size, 0) > 50e6)
-        throw Error('所选文件合计超过 50 MB，请分批处理。');
+        throw new LocalizedError('所选文件合计超过 50 MB，请分批处理。');
       for (const file of list) {
         const f = await openPdf(file, controller.signal);
         fresh.push(f);
         next.push(f);
         controller.signal.throwIfAborted();
         if (next.reduce((n, d) => n + d.view.numPages, 0) > 200)
-          throw Error('所选文件合计超过 200 页，请分批处理。');
+          throw new LocalizedError('所选文件合计超过 200 页，请分批处理。');
       }
       fresh.forEach((f) => resources.current.add(f));
       replace(next, example);
@@ -163,7 +165,7 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
       if (!controller.signal.aborted) {
         event('failed', 'import');
         setError(
-          (e instanceof Error && /[\u4e00-\u9fa5]/.test(e.message)
+          (e instanceof LocalizedError
             ? e.message
             : '读取失败，请刷新页面或更换 PDF。') + (total ? ' 当前文件未改变。' : ''),
         );
@@ -247,7 +249,7 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
       if (!controller.signal.aborted) {
         event('failed', 'export');
         setError(
-          e instanceof Error && /[\u4e00-\u9fa5]/.test(e.message)
+          e instanceof LocalizedError
             ? e.message
             : '导出失败，请检查文档或分批处理。',
         );
@@ -441,7 +443,7 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
                         (sort ? 'cursor-grab' : '')
                       }
                       aria-label={
-                        (ranges ? '选择' : '查看') + '第' + (merge ? pos + 1 : page.number) + '页'
+                        (ranges ? '选择' : '查看') + (english ? ' ' : '') + pageNumber(merge ? pos + 1 : page.number)
                       }
                       aria-pressed={ranges ? selected : undefined}
                       onClick={() => (ranges ? toggle(page.number) : setFocus(pos))}
@@ -463,11 +465,11 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
                     </button>
                     <div className="mt-1 flex flex-wrap items-center justify-between gap-0.5 text-xs">
                       <span>
-                        {merge ? '文件 ' + doc + ' · ' : sort ? '原' : ''}第 {page.number} 页
+                        {merge ? '文件 ' + doc + ' · ' : sort ? '原' : ''}{pageNumber(page.number)}
                       </span>
                       <button
                         className={small}
-                        aria-label={'放大第' + (pos + 1) + '页'}
+                        aria-label={'放大第' + (pos + 1) + (english ? '' : '页')}
                         onClick={() => setFocus(pos)}
                       >
                         <ZoomIn size={14} />
@@ -478,7 +480,7 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
                         <button
                           className={small}
                           disabled={!pos}
-                          aria-label={'前移第' + (pos + 1) + '页'}
+                          aria-label={'前移第' + (pos + 1) + (english ? '' : '页')}
                           onClick={() => move(pos, pos - 1)}
                         >
                           <ChevronLeft size={16} />
@@ -487,7 +489,7 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
                         <button
                           className={small}
                           disabled={pos === total - 1}
-                          aria-label={'后移第' + (pos + 1) + '页'}
+                          aria-label={'后移第' + (pos + 1) + (english ? '' : '页')}
                           onClick={() => move(pos, pos + 1)}
                         >
                           <ChevronRight size={16} />
@@ -676,7 +678,7 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
               页面预览 · {focus + 1} / {total}
             </DialogTitle>
             <DialogDescription className="truncate">
-              {view[focus].source.name} · 原第 {view[focus].number} 页
+              {view[focus].source.name} · {english ? 'Original page ' + view[focus].number : <>原第 {view[focus].number} 页</>}
             </DialogDescription>
             <Thumbnail page={view[focus]} large />
             <div className="flex justify-center gap-4">

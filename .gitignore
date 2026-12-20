@@ -49,3 +49,7 @@ next-env.d.ts
 
 # Local PDF.js runtime copied before development and production builds
 /public/pdfjs/
+
+# Generated English static routes and tool modules
+/app/en/
+/generated/en/

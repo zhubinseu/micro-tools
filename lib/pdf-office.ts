@@ -1,3 +1,4 @@
+import { LocalizedError } from '@/lib/localized-error';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import type { PDFDocument } from 'pdf-lib';
 import pdfPackage from 'pdfjs-dist/package.json';
@@ -22,14 +23,14 @@ export function parseRanges(text: string, count: number) {
   const used = new Set<number>();
   return normalized.split(',').map((value) => {
     const match = /^\s*(\d+)(?:\s*-\s*(\d+))?\s*$/.exec(value);
-    if (!match) throw Error('用逗号分隔页码或范围，例如 1, 3-5。');
+    if (!match) throw new LocalizedError('用逗号分隔页码或范围，例如 1, 3-5。');
     const first = Number(match[1]),
       last = Number(match[2] || first);
     if (first < 1 || last > count || first > last)
-      throw Error('请填写 1 到 ' + count + ' 之间的页码，范围起点不能大于终点。');
+      throw new LocalizedError('请填写 1 到 ' + count + ' 之间的页码，范围起点不能大于终点。');
     return sequence(last - first + 1).map((n) => {
       const val = n + first - 1;
-      if (used.has(val)) throw Error('第 ' + val + ' 页重复，请检查页码范围。');
+      if (used.has(val)) throw new LocalizedError('第 ' + val + ' 页重复，请检查页码范围。');
       used.add(val);
       return val;
     });
@@ -67,17 +68,17 @@ export async function openPdf(file: File, signal: AbortSignal): Promise<Source> 
   signal.addEventListener('abort', cancel, { once: true });
   try {
     const view = await task.promise;
-    if (view.numPages < 1 || view.numPages > 200) throw Error('页数应在 1 到 200 页之间。');
+    if (view.numPages < 1 || view.numPages > 200) throw new LocalizedError('页数应在 1 到 200 页之间。');
     const doc = await PDFDocument.load(data, { updateMetadata: false });
-    if (doc.getPageCount() !== view.numPages) throw Error('页数解析不一致，请重新另存 PDF 后尝试。');
+    if (doc.getPageCount() !== view.numPages) throw new LocalizedError('页数解析不一致，请重新另存 PDF 后尝试。');
     signal.throwIfAborted();
     return { name: file.name, size: file.size, view, doc };
   } catch (e) {
     if (!signal.aborted) await task.destroy().catch(() => {});
     if (e instanceof Error && /Password|Encrypted/.test(e.name + e.message))
-      throw Error('不支持加密 PDF，请选择未加密的文件。');
-    if (e instanceof Error && e.message.startsWith('页数')) throw e;
-    throw Error('无法读取 PDF，请检查文件格式和完整性。');
+      throw new LocalizedError('不支持加密 PDF，请选择未加密的文件。');
+    if (e instanceof LocalizedError) throw e;
+    throw new LocalizedError('无法读取 PDF，请检查文件格式和完整性。');
   } finally {
     signal.removeEventListener('abort', cancel);
   }
@@ -135,7 +136,7 @@ export async function paint(
   const w = Math.ceil(viewport.width),
     h = Math.ceil(viewport.height);
   if (!(w > 0 && h > 0) || w * h > 16000000 || Math.max(w, h) > 16384)
-    throw Error('页面尺寸过大，请降低图片分辨率后重试。');
+    throw new LocalizedError('页面尺寸过大，请降低图片分辨率后重试。');
   canvas.width = w;
   canvas.height = h;
   const task = page.render({ canvas, viewport, background: '#fff' });
@@ -184,7 +185,7 @@ export async function exportPages({
   let size = 0;
   for (const [index, group] of groups.entries()) {
     signal.throwIfAborted();
-    if (!group.length) throw Error('请至少保留一页。');
+    if (!group.length) throw new LocalizedError('请至少保留一页。');
     const tag = String(group[0].number).padStart(3, '0');
     const prefix = String(index + 1).padStart(3, '0');
     let bytes: Uint8Array;
@@ -194,12 +195,12 @@ export async function exportPages({
       const mime = format === 'png' ? 'image/png' : 'image/jpeg';
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, 0.94));
       canvas.width = 0;
-      if (!blob || blob.type !== mime) throw Error('无法导出图片，请降低分辨率。');
+      if (!blob || blob.type !== mime) throw new LocalizedError('无法导出图片，请降低分辨率。');
       bytes = new Uint8Array(await blob.arrayBuffer());
     } else bytes = await copyPages(group, signal);
     const name = images ? 'page-' + tag + '.' + format : mode + '-' + tag + '.pdf';
     size += bytes.byteLength;
-    if (size > 120e6) throw Error('结果超过 120 MB，请分批导出或降低图片分辨率。');
+    if (size > 120e6) throw new LocalizedError('结果超过 120 MB，请分批导出或降低图片分辨率。');
     signal.throwIfAborted();
     progress(index + 1);
     if (groups.length === 1)

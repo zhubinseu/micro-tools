@@ -1,3 +1,4 @@
+import { LocalizedError } from '@/lib/localized-error';
 import { zipSync } from 'fflate';
 import { downloadBlob } from './icon-extract';
 import { track } from './analytics';
@@ -28,7 +29,7 @@ export async function encodeImage(
     const blob = await new Promise<Blob | null>(resolve =>
       canvas.toBlob(resolve, type, type === 'image/png' ? undefined : q));
     signal.throwIfAborted();
-    if (!blob || blob.type !== type) throw new Error('浏览器无法导出所选格式');
+    if (!blob || blob.type !== type) throw new LocalizedError('浏览器无法导出所选格式');
     return blob;
   }
 

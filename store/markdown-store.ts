@@ -59,6 +59,39 @@ function hello(name) {
 > 提示：从「打开」导入一个 \`.md\` 文件，或直接开始编辑。
 `;
 
+const EN_SAMPLE = `# Markdown Editor
+
+Edit locally in your browser. **Your text stays on this device.**
+
+## Features
+
+- Edit, preview and split views
+- Live GitHub Flavored Markdown preview
+- Automatic local drafts
+- Import and export \`.md\` files
+- Keyboard shortcuts, themes and heading navigation
+
+## Shortcuts
+
+| Action | Windows / Linux | macOS |
+| ---- | --------------- | ----- |
+| Export | Ctrl + S | ⌘ + S |
+| Bold | Ctrl + B | ⌘ + B |
+| Italic | Ctrl + I | ⌘ + I |
+| Insert link | Ctrl + K | ⌘ + K |
+| Search | Ctrl + F | ⌘ + F |
+
+## Code block
+
+\`\`\`js
+function hello(name) {
+  return \`Hello, \${name}!\`;
+}
+\`\`\`
+
+> Choose Open to import a Markdown file or start typing.
+`;
+
 interface MarkdownStore {
   /** 当前编辑内容 */
   content: string;
@@ -104,6 +137,7 @@ export const useMarkdownStore = create<MarkdownStore>()((set) => ({
 
   hydrate: () => {
     if (typeof window === 'undefined') return;
+    const sample = document.documentElement.lang === 'en' ? EN_SAMPLE : DEFAULT_CONTENT;
     try {
       const doc = window.localStorage.getItem(DOC_STORAGE_KEY);
       const metaRaw = window.localStorage.getItem(META_STORAGE_KEY);
@@ -115,16 +149,19 @@ export const useMarkdownStore = create<MarkdownStore>()((set) => ({
           meta = null;
         }
       }
-      const content = doc ?? DEFAULT_CONTENT;
+      // Localize only an untouched starter document. Never translate a draft.
+      const starter = doc === null || (meta?.fileName === 'untitled.md' &&
+        meta.fileContent === doc && (doc === DEFAULT_CONTENT || doc === EN_SAMPLE));
+      const content = starter ? sample : doc;
       set({
         content,
-        fileContent: meta?.fileContent ?? content,
+        fileContent: starter ? sample : meta?.fileContent ?? content,
         fileName: meta?.fileName ?? 'untitled.md',
         mode: meta?.mode ?? 'split',
         hydrated: true,
       });
     } catch {
-      set({ content: DEFAULT_CONTENT, fileContent: DEFAULT_CONTENT, hydrated: true });
+      set({ content: sample, fileContent: sample, hydrated: true });
     }
   },
 }));

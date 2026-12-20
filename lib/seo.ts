@@ -10,6 +10,7 @@
  *   - app/robots.ts（robots.txt）
  */
 
+import { english } from './locale';
 import type { ToolMeta, ToolCategory } from '@/lib/registry';
 import { TOOL_CATEGORIES } from '@/lib/registry';
 
@@ -81,6 +82,10 @@ const CATEGORY_TO_SCHEMA: Record<ToolCategory, string> = {
 // URL 辅助
 // ---------------------------------------------------------------------------
 
+export function toolKeywords(tool: ToolMeta) {
+  return english ? [tool.name, ...tool.keywords.filter(word => !/\p{Script=Han}/u.test(word))] : tool.keywords;
+}
+
 /** 拼接站点完整 URL */
 export function absoluteUrl(path: string = '/'): string {
   const cleanPath = path.startsWith('/') ? path : `/${path}`;
@@ -121,18 +126,18 @@ export function buildSoftwareApplicationJsonLd(tool: ToolMeta): Record<string, u
       priceCurrency: 'CNY',
     },
     // 关键词
-    keywords: tool.keywords.join(', '),
+    keywords: toolKeywords(tool).join(', '),
     // 作者
     author: {
       '@type': 'Organization',
       name: SITE_NAME,
-      url: SITE_URL,
+      url: absoluteUrl(),
     },
     // 发布者
     publisher: {
       '@type': 'Organization',
       name: SITE_NAME,
-      url: SITE_URL,
+      url: absoluteUrl(),
     },
     // 运行环境特征
     featureList: [
@@ -162,7 +167,7 @@ export function buildBreadcrumbJsonLd(tool: ToolMeta): Record<string, unknown> {
         '@type': 'ListItem',
         position: 1,
         name: '首页',
-        item: SITE_URL,
+        item: absoluteUrl(),
       },
       {
         '@type': 'ListItem',
@@ -195,7 +200,7 @@ export function buildWebSiteJsonLd(): Record<string, unknown> {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: SITE_NAME,
-    url: SITE_URL,
+    url: absoluteUrl(),
     description: SITE_DESCRIPTION,
     inLanguage: 'zh-CN',
   };
