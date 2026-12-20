@@ -327,6 +327,16 @@ export const TOOL_REGISTRY: ToolMeta[] = [
   },
 
   {
+    id: 'text-to-speech',
+    name: '文字转语音',
+    description: '粘贴文字、输入网页链接或导入 HTML，分段朗读文章，按需生成 MP3。',
+    category: 'ai',
+    keywords: ['朗读', '网页朗读', '文字转音频', '语音合成', '听文章', 'tts', 'read aloud', 'url to audio', 'mp3', 'text to speech'],
+    icon: 'Type',
+    componentPath: '@/components/tools/text-to-speech',
+    runtime: 'edge',
+  },
+  {
     id: 'markdown-to-word',
     name: 'Markdown 转 Word',
     description: '导出可编辑的 DOCX，保留标题、表格、列表、代码和内嵌图片。',

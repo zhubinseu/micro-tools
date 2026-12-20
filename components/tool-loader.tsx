@@ -63,6 +63,7 @@ const TOOL_COMPONENTS: Record<string, React.ComponentType> = {
   'prompt-templates': dynamic(() => import('@/components/tools/prompt-templates'), { loading: ToolLoading, ssr: false }),
   'ai-text-cleaner': dynamic(() => import('@/components/tools/ai-text-cleaner'), { loading: ToolLoading, ssr: false }),
   'token-counter': dynamic(() => import('@/components/tools/token-counter'), { loading: ToolLoading, ssr: false }),
+  'text-to-speech': dynamic(() => import('@/components/tools/text-to-speech'), { loading: ToolLoading, ssr: false }),
   'mermaid-preview': dynamic(() => import('@/components/tools/mermaid-preview'), { loading: ToolLoading, ssr: false }),
   'html-preview': dynamic(() => import('@/components/tools/html-preview'), { loading: ToolLoading, ssr: false }),
   'excel-json': dynamic(() => import('@/components/tools/excel-json'), { loading: ToolLoading, ssr: false }),
