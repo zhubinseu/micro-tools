@@ -1,4 +1,5 @@
 'use client';
+import { action } from '@/hooks/use-tool-action';
 
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import {
@@ -89,6 +90,7 @@ export default function MbtiTest() {
     setAnswers(new Array(qs.length).fill(null));
     setCurrentIndex(0);
     setAnimKey((k) => k + 1);
+    action('mbti-test', 'started');
     setStage('quiz');
   }, []);
 

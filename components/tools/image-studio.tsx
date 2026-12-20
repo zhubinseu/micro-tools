@@ -39,6 +39,7 @@ function Editor({ mode }: { mode: Mode }) {
   const [drawingError, setDrawingError] = useState('');
   const [hover, setHover] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const dragged = useRef<number | null>(null);
   const preview = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; px: number; py: number; dx: number; dy: number }>();
   const task = useRef<AbortController>();
@@ -56,7 +57,12 @@ function Editor({ mode }: { mode: Mode }) {
   };
   const set = (patch: Partial<Settings>) => {
     resetMessage();
-    settings((prev) => ({ ...prev, ...patch }));
+    settings((prev) => ({
+      ...prev,
+      ...(patch.rows !== undefined ? { cutsY: [] } : {}),
+      ...(patch.cols !== undefined ? { cutsX: [] } : {}),
+      ...patch,
+    }));
   };
   const showDemo = () => {
     resetMessage();
@@ -154,7 +160,7 @@ function Editor({ mode }: { mode: Mode }) {
       itemsSet(list);
       select(first);
       setDemo(false);
-      set({ x: 50, y: 50, zoom: 100 });
+      set({ x: 50, y: 50, zoom: 100, cutsX: [], cutsY: [] });
     } catch (e) {
       if (!controller.signal.aborted) {
         fail((e as Error).message + ' 本次未导入，原预览保持不变。');
@@ -183,11 +189,7 @@ function Editor({ mode }: { mode: Mode }) {
       } else router.push('/tools/' + action + '/');
     } catch (e) {
       if (!controller.signal.aborted) {
-        fail(
-          e instanceof LocalizedError
-            ? e.message
-            : '导出失败，请减少图片数量或降低尺寸。',
-        );
+        fail(e instanceof LocalizedError ? e.message : '导出失败，请减少图片数量或降低尺寸。');
         mediaEvent(mode, 'failed', 'export');
       }
     } finally {
@@ -198,7 +200,7 @@ function Editor({ mode }: { mode: Mode }) {
   function move(i: number, direction: number) {
     const list = [...items],
       j = i + direction;
-    [list[i], list[j]] = [list[j], list[i]];
+    list.splice(j, 0, ...list.splice(i, 1));
     select(list.indexOf(current));
     itemsSet(list);
     resetMessage();
@@ -337,7 +339,9 @@ function Editor({ mode }: { mode: Mode }) {
             <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-xs">
               <span className="font-medium tabular-nums">
                 {output ? output.w + ' × ' + output.h + (pdf ? ' pt' : ' px') : '等待预览'}
-                {pdf && current ? ' · 第 ' + (index + 1) + ' / ' + items.length + (english ? '' : ' 页') : ''}
+                {pdf && current
+                  ? ' · 第 ' + (index + 1) + ' / ' + items.length + (english ? '' : ' 页')
+                  : ''}
                 {output && mode === 'image-split' ? ' · ' + output.boxes.length + ' 张' : ''}
               </span>
               {canDrag && (
@@ -361,6 +365,23 @@ function Editor({ mode }: { mode: Mode }) {
             items.map((item, i) => (
               <div
                 key={i}
+                draggable={pdf && !busy}
+                onDragStart={(e) => {
+                  dragged.current = i;
+                  e.dataTransfer.setData('text/plain', String(i + 1));
+                }}
+                onDragOver={(e) => {
+                  if (pdf && dragged.current !== null) e.preventDefault();
+                }}
+                onDragEnd={() => {
+                  dragged.current = null;
+                }}
+                onDrop={(e) => {
+                  if (!pdf || dragged.current === null || busy) return;
+                  e.preventDefault();
+                  move(dragged.current, i - dragged.current);
+                  dragged.current = null;
+                }}
                 className={
                   'flex items-center gap-1 rounded-lg border p-2 ' +
                   (index === i ? 'border-indigo-400 bg-indigo-50/50 dark:bg-indigo-950/40' : '')
@@ -391,7 +412,11 @@ function Editor({ mode }: { mode: Mode }) {
                 >
                   <ArrowDown size={15} />
                 </button>
-                <button className="p-2" aria-label={'移除第' + (i + 1) + (english ? '' : '张')} onClick={() => remove(i)}>
+                <button
+                  className="p-2"
+                  aria-label={'移除第' + (i + 1) + (english ? '' : '张')}
+                  onClick={() => remove(i)}
+                >
                   <X size={15} />
                 </button>
               </div>
@@ -416,6 +441,7 @@ function Editor({ mode }: { mode: Mode }) {
             mode={mode}
             s={s}
             set={set}
+            sourceSize={current ? [current.w, current.h] : [0, 0]}
             axes={[(output?.extraX || 0) > 0.01, (output?.extraY || 0) > 0.01]}
           />
           {problem && (

@@ -1,4 +1,5 @@
 'use client';
+import { useToolAction } from '@/hooks/use-tool-action';
 
 import { useState, useMemo, useCallback } from 'react';
 import { Copy, Check, Clock, FileText } from 'lucide-react';
@@ -21,6 +22,7 @@ export default function WordCounter() {
   const [text, setText] = useState('');
   const [copied, setCopied] = useState(false);
 
+  useToolAction('word-counter', text,false);
   const stats = useMemo(() => {
     const trimmed = text.trim();
     const chars = text.length;

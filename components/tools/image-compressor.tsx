@@ -419,6 +419,21 @@ function Dropzone({
         />
       </div>
 
+      {!sources.length && (
+        <button type="button" className="text-sm font-medium text-primary hover:underline"
+          onClick={async () => {
+            const { examples } = await import('@/lib/studio-example');
+            const { image } = examples('image-crop')[0];
+            if (image instanceof HTMLCanvasElement) {
+              image.toBlob(blob => {
+                if (blob) onFiles([new File([blob], 'sample.png', { type: 'image/png' })]);
+              });
+            }
+          }}>
+          试用示例
+        </button>
+      )}
+
       {/* 错误提示 */}
       {error && (
         <div
@@ -636,6 +651,12 @@ function ControlsDock({
             )}
             {maintainAspect ? '锁定比例' : '自由比例'}
           </button>
+        </div>
+        <div className="flex flex-wrap gap-1.5 text-xs" role="group" aria-label="像素预设">
+          {[640, 1080, 1920, 0].map(px => <button type="button" className="rounded-md border px-2 py-1 hover:bg-muted" key={px}
+            onClick={() => { setMaintainAspect(true); setTargetWidth(px || ''); setTargetHeight(px || ''); }}>
+            {px ? '长边 ' + px + ' px' : '原始尺寸'}
+          </button>)}
         </div>
         <div className="flex items-center gap-2">
           <div className="flex-1">

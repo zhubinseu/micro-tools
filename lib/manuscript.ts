@@ -60,31 +60,70 @@ function breaks(root: HTMLElement) {
   return bounds.sort((a, b) => b[0] - a[0]);
 }
 
-export async function renderPages(root: HTMLElement, pdf: boolean) {
+export async function renderPages(root: HTMLElement, pdf: boolean, width = 1200, theme = 'paper') {
+  const scaleFactor = pdf ? 1.5 : width / 800;
+  const background = pdf || theme === 'paper' ? '#ffffff' : theme === 'warm' ? '#fff8eb' : '#edf5ff';
+  const accent = theme === 'warm' ? '#92400e' : '#1e40af';
+  if (!pdf && theme !== 'paper') {
+    root.querySelectorAll<HTMLElement>('h1,h2,h3').forEach((el) => {
+      el.style.color = accent;
+      el.style.borderColor = accent;
+    });
+  }
   const { default: html2canvas } = await import('html2canvas');
   root.style.cssText =
     'position:absolute;left:-10000px;top:0;width:800px;padding:48px;background:white;color:#172033;overflow-wrap:anywhere;font:16px/1.75 system-ui,sans-serif';
+  root.style.backgroundColor = background;
+  if (!pdf && theme === 'warm') root.style.fontFamily = 'Georgia, serif';
   document.body.append(root);
   let canvas: HTMLCanvasElement;
   let lines: [number, number][] = [];
   try {
     await document.fonts.ready;
-    if (root.scrollHeight > 10000 || root.scrollWidth > 801)
+    if (root.scrollHeight > (pdf ? 10000 : 80000) || root.scrollWidth > 801)
       throw new LocalizedError('版面过长或过宽，请拆分内容后再导出。');
     if (pdf) lines = breaks(root);
-    canvas = await html2canvas(root, {
-      scale: 1.5,
-      backgroundColor: '#fff',
-      logging: false,
-      // html2canvas measures the text baseline with an inline image.
-      onclone(doc) {
-        const style = doc.createElement('style');
-        style.textContent = 'img { display: inline-block }';
-        doc.head.appendChild(style);
-      },
-      windowWidth: 1100,
-      ignoreElements: (el) => el.tagName === 'IFRAME' || (el.tagName === 'IMG' && !root.contains(el)),
-    });
+    const capture = (y: number, height: number) =>
+      html2canvas(root, {
+        y,
+        height,
+        scale: scaleFactor,
+        backgroundColor: background,
+        logging: false,
+        // html2canvas measures the text baseline with an inline image.
+        onclone(doc) {
+          const style = doc.createElement('style');
+          style.textContent = 'img { display: inline-block }';
+          doc.head.appendChild(style);
+        },
+        windowWidth: 1100,
+        ignoreElements: (el) => el.tagName === 'IFRAME' || (el.tagName === 'IMG' && !root.contains(el)),
+      });
+    const height = Math.ceil(root.getBoundingClientRect().height);
+    // Use integer CSS pixel boundaries divisible by the scale denominator.
+    const maxHeight = 10 * Math.floor(Math.min(15000, 16e6 / width) / scaleFactor / 10);
+    if (!pdf && height > maxHeight) {
+      const { zipSync } = await import('fflate');
+      const entries: Record<string, Uint8Array> = {};
+      let y = 0;
+      const spans = breaks(root);
+      while (y < height) {
+        let end = Math.min(height, y + maxHeight);
+        if (end < height) {
+          for (const [top, bottom] of spans) {
+            if (top <= y + maxHeight / 2) break;
+            if (top < end && bottom > end) end = Math.floor(top / 10) * 10;
+          }
+        }
+        const tile = await capture(y, end - y);
+        const key = String(Object.keys(entries).length + 1).padStart(3, '0') + '.png';
+        entries[key] = new Uint8Array(await (await canvasToPngBlob(tile)).arrayBuffer());
+        tile.width = 0;
+        y = end;
+      }
+      return new Blob([new Uint8Array(zipSync(entries, { level: 0 }))], { type: 'application/zip' });
+    }
+    canvas = await capture(0, height);
   } finally {
     root.remove();
   }

@@ -1,4 +1,5 @@
 'use client';
+import { action } from '@/hooks/use-tool-action';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { unzipSync, zipSync } from 'fflate';
@@ -86,6 +87,7 @@ export default function IconOrganizer() {
     }
   }
   async function save() {
+    action('icon-organizer', 'started');
     report('');
     setBusy(true);
     try {
@@ -109,9 +111,11 @@ export default function IconOrganizer() {
         new Blob([new Uint8Array(zipSync(entries, { level: 0 }))], { type: 'application/zip' }),
         safe + '.zip',
       );
+      action('icon-organizer', 'completed');
       track('tool_exported', { category: 'ai', label: 'icon-organizer' });
       report('已发起下载');
     } catch {
+      action('icon-organizer', 'failed');
       report('打包失败，请减少文件数量或逐张下载。');
     } finally {
       setBusy(false);

@@ -1,17 +1,12 @@
 'use client';
+import { action } from '@/hooks/use-tool-action';
 
 import { useState, useCallback } from 'react';
 import { Loader2, Copy, Check } from 'lucide-react';
 
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useHashWorker } from '@/hooks/use-hash-worker';
 import { useToolStore } from '@/store';
 import { getToolById } from '@/lib/registry';
@@ -32,11 +27,18 @@ export default function HashGenerator() {
     const data = new TextEncoder().encode(input);
     const newResults: Record<string, string> = {};
 
-    for (const algo of ALGORITHMS) {
-      newResults[algo] = await hash(algo, data);
-    }
+    action('hash-generator', 'started');
+    try {
+      for (const algo of ALGORITHMS) {
+        newResults[algo] = await hash(algo, data);
+      }
 
-    setResults(newResults);
+      setResults(newResults);
+      action('hash-generator', 'completed');
+    } catch {
+      action('hash-generator', 'failed');
+      return;
+    }
     recordUse(tool.id, tool.name);
   }, [input, hash, recordUse, tool]);
 
@@ -51,9 +53,7 @@ export default function HashGenerator() {
       {/* Worker 状态指示 */}
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <span
-          className={`inline-flex h-2 w-2 rounded-full ${
-            isSupported ? 'bg-green-500' : 'bg-amber-500'
-          }`}
+          className={`inline-flex h-2 w-2 rounded-full ${isSupported ? 'bg-green-500' : 'bg-amber-500'}`}
         />
         {isSupported ? 'Web Worker 已启用' : '回退到主线程计算'}
       </div>
@@ -106,11 +106,7 @@ export default function HashGenerator() {
                   <code className="flex-1 break-all rounded bg-muted px-3 py-2 text-xs">
                     {results[algo]}
                   </code>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => handleCopy(results[algo])}
-                  >
+                  <Button size="icon" variant="ghost" onClick={() => handleCopy(results[algo])}>
                     {copied === results[algo] ? (
                       <Check className="h-4 w-4 text-green-500" />
                     ) : (

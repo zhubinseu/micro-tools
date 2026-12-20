@@ -1,4 +1,5 @@
 'use client';
+import { action } from '@/hooks/use-tool-action';
 
 import { useState, useMemo, useCallback } from 'react';
 import {
@@ -98,6 +99,7 @@ export default function SbtiTest() {
     setCurrentIndex(0);
     setDrinkAnswer(null);
     setAnimKey((k) => k + 1);
+    action('sbti-test', 'started');
     setStage('quiz');
   }, []);
 

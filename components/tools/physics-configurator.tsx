@@ -1,4 +1,5 @@
 'use client';
+import { action } from '@/hooks/use-tool-action';
 
 import * as React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -136,11 +137,14 @@ export default function PhysicsConfigurator() {
 
   // ---- 复制 JSON ----
   const handleCopyConfig = useCallback(async () => {
+    action('physics-configurator', 'started');
     try {
       await navigator.clipboard.writeText(configJson);
+      action('physics-configurator', 'completed');
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
+      action('physics-configurator', 'failed');
       // 剪贴板权限拒绝，静默
     }
   }, [configJson]);
@@ -646,12 +650,14 @@ export default function PhysicsConfigurator() {
               size="sm"
               className="h-7 gap-1.5 px-2 text-xs"
               onClick={() => {
+                action('physics-configurator', 'started');
                 const blob = new Blob([configJson], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
                 a.download = 'physics-config.json';
                 a.click();
+                action('physics-configurator', 'completed');
                 URL.revokeObjectURL(url);
               }}
               aria-label="下载 JSON 配置文件"

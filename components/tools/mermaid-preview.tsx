@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { canvasToPngBlob, downloadBlob } from '@/lib/icon-extract';
 import { track } from '@/lib/analytics';
@@ -21,13 +21,22 @@ export default function MermaidPreview() {
   const [source, edit] = useState(samples[0][1]);
   const [image, show] = useState('');
   const [status, report] = useState('');
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const [line, setLine] = useState(0);
   const [zoom, setZoom] = useState(100);
   useEffect(() => {
     show('');
+    setLine(0);
+    const event = (stage: string) => {
+      if (!samples.some(([, value]) => value === source))
+        track('tool_' + stage, { label: 'mermaid-preview', category: 'ai' });
+    };
     report('');
     const code = source.trim().replace(/^```mermaid\s*\n([\s\S]*?)\n```$/i, '$1');
     if (!code) return;
     if (code.length > 20000 || /^---|%%\s*\{/.test(code)) {
+      event('started');
+      event('failed');
       report('请移除配置指令，并将图表限制在 2 万字符以内。');
       return;
     }
@@ -52,15 +61,21 @@ export default function MermaidPreview() {
       if (typeof e.data.svg === 'string') {
         url = URL.createObjectURL(new Blob([e.data.svg], { type: 'image/svg+xml' }));
         show(url);
+        event('completed');
         report('');
-      } else
+      } else {
+        event('failed');
+        const offset = source.slice(0, source.indexOf(code)).split('\n').length - 1;
+        setLine(e.data.line > 0 ? Number(e.data.line) + offset : 0);
         report(
           '语法错误，请检查图表。' +
-            (Number.isInteger(e.data.line) && e.data.line ? ' #' + e.data.line : ''),
+            (Number.isInteger(e.data.line) && e.data.line ? ' #' + (e.data.line + offset) : ''),
         );
+      }
       stop();
     }
     const timer = setTimeout(() => {
+      event('started');
       window.addEventListener('message', receive);
       const base = location.origin;
       frame.srcdoc =
@@ -72,6 +87,7 @@ export default function MermaidPreview() {
       document.body.append(frame);
     }, 420);
     const timeout = setTimeout(() => {
+      event('failed');
       report('渲染超时，请精简图表再试。');
       stop();
     }, 15000);
@@ -117,6 +133,7 @@ export default function MermaidPreview() {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <textarea
+          ref={editor}
           value={source}
           spellCheck={false}
           aria-label="Mermaid 源码"
@@ -140,6 +157,26 @@ export default function MermaidPreview() {
           </div>
           <div className="max-h-[65vh] min-h-56 overflow-auto bg-white p-4 text-slate-700">
             <p role="status">{status || (!source.trim() ? '等待输入' : '')}</p>
+            {line > 0 && (
+              <button
+                className="mt-3 rounded border px-3 py-2"
+                onClick={() => {
+                  const el = editor.current;
+                  if (!el) return;
+                  const lines = source.split('\n');
+                  const row = Math.min(line, lines.length) - 1;
+                  const start = lines.slice(0, row).reduce((n, s) => n + s.length + 1, 0);
+                  el.focus();
+                  el.setSelectionRange(start, start + lines[row].length);
+                  el.scrollTop = Math.max(
+                    0,
+                    row * parseFloat(getComputedStyle(el).lineHeight) - el.clientHeight / 2,
+                  );
+                }}
+              >
+                定位错误行
+              </button>
+            )}
             {image && (
               <img
                 alt="Mermaid"

@@ -1,4 +1,5 @@
 'use client';
+import { useToolAction } from '@/hooks/use-tool-action';
 
 import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, ArrowRight } from 'lucide-react';
@@ -93,6 +94,7 @@ function UrlInner({
     }
   }, [input, mode, method]);
 
+  useToolAction('url-encoder', input,!!error,mode+method);
   // 同步计算结果到 Workspace
   useEffect(() => {
     setOutput(computed);

@@ -6,6 +6,7 @@
  */
 
 import { useMarkdownStore } from '@/store/markdown-store';
+import { action } from '@/hooks/use-tool-action';
 import { deriveFileName } from '@/lib/markdown';
 import { downloadTextFile } from '@/lib/download';
 
@@ -17,7 +18,15 @@ import { downloadTextFile } from '@/lib/download';
 export function exportCurrentDoc(): void {
   const { content, fileName, markExported } = useMarkdownStore.getState();
   const name = fileName && fileName !== 'untitled.md' ? fileName : deriveFileName(content);
-  downloadTextFile(name, content);
+  const id = location.pathname.split('/').filter(Boolean).pop() || 'markdown-editor';
+  action(id, 'started');
+  try {
+    downloadTextFile(name, content);
+    action(id, 'completed');
+  } catch (error) {
+    action(id, 'failed');
+    throw error;
+  }
   markExported(content, name);
 }
 

@@ -1,4 +1,5 @@
 'use client';
+import { useToolAction } from '@/hooks/use-tool-action';
 
 import { takeJson } from '@/lib/json-transfer';
 
@@ -135,6 +136,7 @@ function JsonInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [input, mode, indent]);
 
+  useToolAction('json-formatter', input,!!error,mode+indent);
   // 提交历史（仅在有输出时）
   const handleCommitHistory = useCallback(() => {
     if (output) {

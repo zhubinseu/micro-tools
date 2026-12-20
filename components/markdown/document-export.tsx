@@ -13,6 +13,8 @@ const labels = { docx: 'Word', png: 'PNG', pdf: 'PDF' };
 export type Format = keyof typeof labels;
 export function DocumentExport({ initial = 'docx' }: { initial?: Format }) {
   const [format, setFormat] = useState(initial);
+  const [width, setWidth] = useState(1200);
+  const [theme, setTheme] = useState('paper');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const picker = useRef<HTMLInputElement>(null);
@@ -39,6 +41,14 @@ export function DocumentExport({ initial = 'docx' }: { initial?: Format }) {
     }
   }
   async function save() {
+    const label = location.pathname.split('/').filter(Boolean).pop() || 'markdown-editor';
+    const event = (stage: string) =>
+      track('tool_' + stage, {
+        category: label === 'markdown-editor' ? 'editor' : 'ai',
+        label,
+        result_type: format,
+      });
+    event('started');
     setBusy(true);
     setMessage('');
     try {
@@ -51,11 +61,13 @@ export function DocumentExport({ initial = 'docx' }: { initial?: Format }) {
       const blob =
         format === 'docx'
           ? await (await import('@/lib/word-export')).word(root)
-          : await renderPages(root, format === 'pdf');
-      downloadBlob(blob, name + '.' + format);
-      track('tool_exported', { category: 'ai', label: 'markdown', result_type: format });
+          : await renderPages(root, format === 'pdf', width, theme);
+      downloadBlob(blob, name + '.' + (blob.type === 'application/zip' ? 'zip' : format));
+      event('completed');
+      event('exported');
       setMessage('已发起下载');
     } catch (e) {
+      event('failed');
       setMessage(e instanceof LocalizedError ? e.message : '导出失败，请检查内容或缩小文稿。');
     } finally {
       setBusy(false);
@@ -100,11 +112,43 @@ export function DocumentExport({ initial = 'docx' }: { initial?: Format }) {
           {busy ? '正在生成…' : '下载'} {labels[format]}
         </Button>
       </div>
+      {format === 'png' && (
+        <div className="mt-3 flex flex-wrap gap-3 text-sm">
+          <label>
+            长图宽度{' '}
+            <select
+              className="rounded border bg-background p-1"
+              disabled={busy}
+              value={width}
+              onChange={(e) => setWidth(+e.target.value)}
+            >
+              {[800, 1080, 1200, 1600].map((w) => (
+                <option key={w} value={w}>
+                  {w} px
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            排版样式{' '}
+            <select
+              className="rounded border bg-background p-1"
+              disabled={busy}
+              value={theme}
+              onChange={(e) => setTheme(e.target.value)}
+            >
+              <option value="paper">简洁白</option>
+              <option value="warm">暖色阅读</option>
+              <option value="blue">商务蓝</option>
+            </select>
+          </label>
+        </div>
+      )}
       <p className="mt-2 text-xs leading-5 text-muted-foreground">
         {format === 'docx'
           ? 'Word 保留可编辑的标题、表格和代码。'
           : format === 'png'
-            ? '整篇导出为 1200 像素宽的白底长图。'
+            ? '超长内容会自动分段为连续编号的 PNG 并打包下载。'
             : 'A4 自动分页，PDF 为图片版。'}{' '}
         导出仅支持内嵌图片，忽略原始 HTML。各格式共用本地草稿。
       </p>

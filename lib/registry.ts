@@ -216,6 +216,16 @@ export const TOOL_REGISTRY: ToolMeta[] = [
   },
 
   {
+    id: 'excel-json',
+    name: 'Excel 与 JSON 互转',
+    description: '预览工作表与字段，双向转换 XLSX 和 JSON，保留长编号与前导零。',
+    category: 'office',
+    keywords: ['excel转json','json转excel','xlsx转json','json转xlsx','表格转换','excel to json','json to excel','xlsx'],
+    icon: 'Columns2',
+    componentPath: '@/components/tools/excel-json',
+    runtime: 'client',
+  },
+  {
     id: 'pdf-merge',
     name: 'PDF 合并',
     description: '将多份 PDF 按指定顺序合并为一份，预览每份文件的页面。',
@@ -475,7 +485,7 @@ export const TOOL_REGISTRY: ToolMeta[] = [
     name: '批量切图',
     description: '按行列网格切分图片，支持九宫格、文件命名和 ZIP 批量下载。',
     category: 'media',
-    keywords: [
+    keywords: ['AI图片自动切图', 'AI切图', '网格切图',
       '切图',
       '图片切割',
       '图片分割',
@@ -506,6 +516,16 @@ export const TOOL_REGISTRY: ToolMeta[] = [
   },
 
   // --- 格式化类 --------------------------------------------------------------
+  {
+    id: 'html-preview',
+    name: 'HTML 在线预览',
+    description: '在隔离窗口实时查看 HTML 和 CSS，切换手机宽度并下载源码。',
+    category: 'formatter',
+    keywords: ['html','html预览','网页预览','html在线运行','html preview','css','sandbox'],
+    icon: 'Braces',
+    componentPath: '@/components/tools/html-preview',
+    runtime: 'client',
+  },
   {
     id: 'json-formatter',
     name: 'JSON 格式化',
