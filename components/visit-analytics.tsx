@@ -1,5 +1,6 @@
 'use client';
 
+import { browserKey } from '@/lib/audience';
 import { useEffect, useState } from 'react';
 import { eligible, listen, optOut } from '@/lib/visits';
 import { track } from '@/lib/analytics';
@@ -46,7 +47,7 @@ export function VisitPreference() {
   return (
     <div className="mt-2">
       <p>
-        访问统计在本机保存上次活动时间与去重标记，不记录输入内容。切换后将刷新页面，请先保存文件。此开关仅控制本站 GA4 和百度统计。
+        本站用每 90 天轮换的随机浏览器标识、工具代号、操作状态、来源分类和时间估算访客与留存。统计库保留最近 90 天的活动记录，不记录文件名或输入内容。切换后刷新本页，请先保存文件。此开关控制本站访问统计、GA4 和百度统计，不控制广告。
       </p>
       <button
         className="underline"
@@ -56,6 +57,7 @@ export function VisitPreference() {
             else {
               localStorage.setItem(optOut, '1');
               localStorage.removeItem('bayaba.visit.v1');
+              localStorage.removeItem(browserKey);
             }
             location.reload();
           } catch {
