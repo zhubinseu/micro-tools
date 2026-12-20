@@ -106,7 +106,8 @@ async function run() {
     }
     console.log('English mobile routes', errors);
     await open('/tools/pdf-merge/?src=test#demo');
-    await page.getByText('EN', { exact: true }).click();
+    await button('选择语言').click();
+    await page.getByRole('menuitemradio', { name: 'English' }).click();
     await page.waitForURL(origin + '/en/tools/pdf-merge/?src=test#demo');
     await button('Try sample').click();
     await button('Merge PDF').waitFor();
@@ -118,7 +119,8 @@ async function run() {
     await page.getByRole('option').filter({ hasText: 'ID Photo Maker' }).first().click();
     await page.waitForURL('**/en/tools/id-photo/');
     await Promise.all([page.waitForEvent('download'), button('Download ID photo').click()]);
-    await page.getByText('中文', { exact: true }).click();
+    await button('Language').click();
+    await page.getByRole('menuitemradio', { name: '简体中文' }).click();
     await page.waitForURL('**/tools/id-photo/');
     await open('/');
     await button('搜索工具').click();

@@ -23,7 +23,7 @@ async function fixture(widths, rotate = false) {
 
 async function main() {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-  const page = await browser.newPage({ viewport: { width: 1366, height: 980 } });
+  const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1366, height: 980 } });
   const errors = [],
     requests = [];
   page.setDefaultTimeout(9500);
