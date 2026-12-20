@@ -4,23 +4,16 @@
 
 ## 正式环境接入
 
-1. 在 micro-tools 所在 Cloudflare 账户创建独立 D1 数据库，建议名为 `bayaba-audience`。在 D1 控制台运行 [建表脚本](../migrations/0001_audience.sql)，包含联合主键、查询索引和清理触发器。使用已授权的 Wrangler 也可按下方命令执行。
-2. 项目已使用 wrangler.toml。将下面的生产环境绑定写入该文件，替换为真实数据库名称和 UUID。只给生产分支绑定生产库。请勿在预览分支绑定真实统计库。
+1. 项目已在 [wrangler.toml](../wrangler.toml) 的生产环境中将 D1 数据库 `bayaba` 绑定为 `AUDIENCE_DB`。预览和本地环境不使用生产库。
+2. 在 D1 控制台选中 `bayaba`，如尚未初始化，请执行 [建表脚本](../migrations/0001_audience.sql)。脚本用 IF NOT EXISTS 创建统计表、索引和清理触发器。也可使用下方 Wrangler 命令。
 3. 在 Workers & Pages → micro-tools → Settings → Variables and Secrets 中，将生产环境的 `DASHBOARD_KEY` 保存为加密的 Secret。建议用密码管理器生成 48 位以上随机英数字符串，最低 32 个字符。不要使用 Cloudflare 登录密码或 API Token，不要把密钥提交到 Git 或放入 URL。
 4. 部署后打开 https://bayaba.top/admin/analytics/ ，输入密钥。只有页面外壳公开，所有读请求由服务端校验，响应仅含汇总数据且禁止缓存。可在 Cloudflare Access 对 `bayaba.top/admin/*` 额外限制本人邮箱。独立接口仍需密钥。不要给公开采集 POST 增加登录跳转。
 5. 使用未被排除的浏览器进入正式工具，输入内容完成一次操作，刷新看板核对人数和工具排名。建议在 Cloudflare 对 `/api/audience` 做请求频率限制，按实际流量调节。公开浏览器信号可能被伪造，不适合作为结算依据。
 
-```toml
-[[env.production.d1_databases]]
-binding = "AUDIENCE_DB"
-database_name = "bayaba-audience"
-database_id = "<D1 数据库 UUID>"
-```
-
 已绑定数据库后可在仓库根目录执行以下命令初始化表。
 
 ```sh
-npx wrangler d1 execute bayaba-audience --env production --remote --file=migrations/0001_audience.sql
+npx wrangler d1 execute bayaba --env production --remote --file=migrations/0001_audience.sql
 ```
 
 [Cloudflare Pages 绑定说明](https://developers.cloudflare.com/pages/functions/bindings/) · [Wrangler 环境配置](https://developers.cloudflare.com/pages/functions/wrangler-configuration/)

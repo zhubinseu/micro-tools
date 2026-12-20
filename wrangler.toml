@@ -28,3 +28,9 @@ pages_build_output_dir = "out"
 # [[durable_objects.bindings]]
 # name = "COUNTER"
 # class_name = "CounterDO"
+
+# 正式站运营看板。预览环境和本地开发不继承生产库。
+[[env.production.d1_databases]]
+binding = "AUDIENCE_DB"
+database_name = "bayaba"
+database_id = "9c60d75e-9685-49a1-bb82-e81337e9771c"
