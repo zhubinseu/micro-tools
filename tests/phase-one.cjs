@@ -48,7 +48,7 @@ async function run() {
     await page.waitForURL('**/tools/json-formatter/');
     await page.waitForFunction(() => document.querySelector('textarea')?.value.includes('privateJSON'));
     assert(!page.url().includes('privateJSON'));
-    assert(!await page.evaluate(() => JSON.stringify(window.dataLayer).includes('privateJSON')));
+    assert(!await page.evaluate(() => JSON.stringify(window.dataLayer ?? []).includes('privateJSON')));
     console.log('Search and JSON passed');
     await open('/tools/icon-extractor/');
     await button('试用 12 个图标的示例图').click();

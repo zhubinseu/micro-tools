@@ -45,7 +45,7 @@ export function ToolShell({ tool, children }: ToolShellProps) {
 
       <Separator className="mb-8" />
 
-      <div className="space-y-6">{children}</div>
+      <div data-visit-tool={tool.id} data-visit-category={tool.category} className="space-y-6">{children}</div>
       <ToolHelp id={tool.id} />
       {tool.id === 'image-compressor' && (
         <section className="mt-8 space-y-2 text-sm leading-6">

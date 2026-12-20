@@ -95,7 +95,7 @@ export default function HtmlPreview() {
             }}
           />
         </label>
-        <Button
+        <Button data-sample=""
           variant="outline"
           onClick={() => {
             set(sample);

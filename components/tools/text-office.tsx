@@ -138,7 +138,7 @@ function TextOffice({ mode }: { mode: TextMode }) {
   return (
     <fieldset disabled={reading} className="min-w-0 space-y-4 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <Button
+        <Button data-sample=""
           size="sm"
           variant="outline"
           onClick={() => {

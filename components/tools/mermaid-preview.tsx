@@ -120,7 +120,7 @@ export default function MermaidPreview() {
     <section className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         {samples.map(([label, value]) => (
-          <Button key={label} size="sm" variant="outline" onClick={() => edit(value)}>
+          <Button data-sample="" key={label} size="sm" variant="outline" onClick={() => edit(value)}>
             {label}
           </Button>
         ))}

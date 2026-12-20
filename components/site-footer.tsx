@@ -1,3 +1,4 @@
+import { VisitPreference } from '@/components/visit-analytics';
 import Link from 'next/link';
 import { SITE_GITHUB_URL, SITE_NAME } from '@/lib/seo';
 
@@ -17,6 +18,7 @@ export function SiteFooter() {
           <summary className="cursor-pointer">隐私与本地存储</summary>
           图片与工具输入在浏览器中处理。最近打开、收藏、部分工具历史和 Markdown 草稿保存在当前浏览器，可通过清除本站数据删除，操作前请导出重要文稿。
           本站使用 Google Analytics、百度统计和 Google AdSense，可能使用 Cookie 收集访问和设备信息。请勿在公开反馈中提交私人文件或敏感内容。
+          <VisitPreference />
         </details>
       </div>
     </footer>

@@ -1,3 +1,4 @@
+import { eligible, observeTool } from './visits';
 /**
  * 统一埋点封装 — 双发方案（GA4 + 百度统计）
  *
@@ -45,7 +46,11 @@ export function track(
     [key: string]: string | number | undefined;
   }
 ): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || (location.hostname === 'bayaba.top' && !eligible())) return;
+
+  if (eventName.startsWith('tool_') && params?.label) {
+    observeTool(eventName, params.label, params.category ?? 'tool', params.result_type === 'sample');
+  }
 
   // ---- GA4 自定义事件 ----
   // gtag('event', 'event_name', { param1: 'value1', ... })

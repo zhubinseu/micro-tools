@@ -107,7 +107,7 @@ export default function ExcelJson() {
             }}
           />
         </label>
-        <Button
+        <Button data-sample=""
           variant="outline"
           onClick={() =>
             void act(async () => {

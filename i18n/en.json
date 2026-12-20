@@ -1632,5 +1632,9 @@
   "按任务查找工具": "Browse by task",
   "Bayaba 工具箱 | 免费图片压缩、PDF 处理与 AI 文稿转换": "Bayaba Tools | Free Image Compression, PDF and Markdown Tools",
   "免费在线工具，": "Free online tools,",
-  "压缩报名照片、拆分 A3 试卷、将 Markdown 转为 Word。无需注册，文件在浏览器本地处理。": "Compress photos, split A3 PDFs and convert Markdown to Word. Files are processed in your browser, with no signup."
+  "压缩报名照片、拆分 A3 试卷、将 Markdown 转为 Word。无需注册，文件在浏览器本地处理。": "Compress photos, split A3 PDFs and convert Markdown to Word. Files are processed in your browser, with no signup.",
+  "访问统计在本机保存上次活动时间与去重标记，不记录输入内容。切换后将刷新页面，请先保存文件。此开关仅控制本站 GA4 和百度统计。": "Visit metrics store activity time and deduplication flags locally, without input content. Save your work before switching as this page will reload. This setting only controls GA4 and Baidu Analytics on this site.",
+  "恢复此浏览器的访问统计": "Resume analytics in this browser",
+  "排除此浏览器的访问统计": "Exclude this browser from analytics",
+  "无法保存设置，请检查浏览器存储权限。": "Could not save preferences. Check browser storage permissions."
 }

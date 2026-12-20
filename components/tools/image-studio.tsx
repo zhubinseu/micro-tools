@@ -270,7 +270,7 @@ function Editor({ mode }: { mode: Mode }) {
                   清空
                 </button>
               ) : (
-                <button className="p-1 text-xs text-indigo-500" onClick={showDemo}>
+                <button data-sample="" className="p-1 text-xs text-indigo-500" onClick={showDemo}>
                   试用示例
                 </button>
               )}
