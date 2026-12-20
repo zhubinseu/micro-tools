@@ -23,3 +23,13 @@ const slides = dirname(createRequire(import.meta.url).resolve('pptxgenjs'));
 mkdirSync('public/pptx', { recursive: true });
 cpSync(join(slides, 'pptxgen.bundle.js'), 'public/pptx/pptxgen.bundle.js');
 cpSync(join(slides, '../LICENSE'), 'public/pptx/LICENSE');
+
+// Keep inference assets on the same origin. Only the cutout worker loads these.
+const cutout = 'public/cutout';
+mkdirSync(cutout, { recursive: true });
+for (const name of ['ort.wasm.min.js', 'ort-wasm-simd.wasm', 'ort-wasm.wasm']) {
+  cpSync(join('node_modules/onnxruntime-web/dist', name), join(cutout, name));
+}
+cpSync('node_modules/@rmbg/model-u2netp/u2netp.onnx', join(cutout, 'u2netp.onnx'));
+cpSync('licenses/U2Net.txt', join(cutout, 'U2Net.txt'));
+cpSync('licenses/cutout.txt', join(cutout, 'NOTICE.txt'));

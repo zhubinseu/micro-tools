@@ -41,6 +41,20 @@ export const toolContent: Partial<Record<string, ToolContent>> = {
     question: '能直接用于核算费用吗？',
     answer: '仅按所选编码统计原文，实际用量还受模型、消息包装和输出影响。',
   },
+  'background-remover': {
+    title: '在线抠图与透明背景 PNG 制作',
+    description: '一键识别主体，取色去底，画笔修边，导出透明或纯色背景 PNG。',
+    steps: ['上传照片、商品图或图标。', '智能识别主体，或用背景取色点击纯色区域。', '用擦除和恢复画笔修边，检查透明区域后下载。'],
+    question: '发丝和透明物体抠不准怎么办？',
+    answer: '细小边缘、反光和复杂背景可能误识别。切换原图核对，用小画笔恢复细节。',
+  },
+  'pdf-editor': {
+    title: '在线 PDF 编辑、填写与手写标注',
+    description: '在 PDF 上添加文字、图片、高亮或手写签名，旋转和删除页面。',
+    steps: ['打开未加密的 PDF，选择要处理的页面。', '点击放置文字和图片，拖动画出高亮或签名。', '检查每页标注，下载新的 PDF 副本。'],
+    question: '可以修改原文或遮盖敏感信息吗？',
+    answer: '工具保留原文，新增标注在导出后成为图片层。覆盖内容仍可提取，手写图形不具备数字签名验证功能。',
+  },
   'image-compressor': {
     title: '在线图片压缩，指定 KB 大小与批量格式转换',
     description: '报名系统限制每张 200 KB？批量压缩 JPG、PNG 或 WebP，逐张核对实际大小和像素尺寸。',
