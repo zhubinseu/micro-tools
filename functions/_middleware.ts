@@ -9,7 +9,7 @@ export const onRequest: PagesFunction = async (context) => {
   console.log(`[edge] ${request.method} ${url.pathname}`);
 
   // 对 /api/* 路径统一设置 CORS（具体方法级 CORS 由各端点补充）
-  if (url.pathname !== '/api/audience' && url.pathname.startsWith('/api/')) {
+  if (!['/api/audience', '/api/reader'].includes(url.pathname) && url.pathname.startsWith('/api/')) {
     const response = await next();
     response.headers.set('Access-Control-Allow-Origin', '*');
     response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');

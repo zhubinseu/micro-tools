@@ -55,6 +55,17 @@ export const toolContent: Partial<Record<string, ToolContent>> = {
     question: '可以修改原文或遮盖敏感信息吗？',
     answer: '工具保留原文，新增标注在导出后成为图片层。覆盖内容仍可提取，手写图形不具备数字签名验证功能。',
   },
+  'text-to-speech': {
+    title: '在线文章朗读、网页转语音与 MP3 下载',
+    description: '粘贴文字、输入网页链接或导入 HTML，分段朗读文章，按需生成 MP3。',
+    steps: [
+      '粘贴文字、导入本机文件或输入公开 HTTPS 网页链接。',
+      '核对正文，选择语言和音色，点击播放并跟随高亮段落。',
+      '需要下载时切换高清模式，确认内容后生成 MP3。',
+    ],
+    question: '为何部分网页无法朗读？',
+    answer: '网页需包含公开的静态正文。若网页要求登录或依赖脚本加载，请自行粘贴可使用的文字。',
+  },
   'image-compressor': {
     title: '在线图片压缩，指定 KB 大小与批量格式转换',
     description: '报名系统限制每张 200 KB？批量压缩 JPG、PNG 或 WebP，逐张核对实际大小和像素尺寸。',

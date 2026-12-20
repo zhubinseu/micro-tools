@@ -49,7 +49,7 @@ export const SITE_KEYWORDS = [
   'Markdown 编辑器',
   '浏览器工具',
   '本地计算',
-  '零上传',
+  '本地优先',
   '隐私优先',
 ];
 
@@ -143,7 +143,7 @@ export function buildSoftwareApplicationJsonLd(tool: ToolMeta): Record<string, u
     },
     // 运行环境特征
     featureList: [
-      '100% 浏览器本地计算，零上传',
+      '浏览器优先处理，联网功能单独说明',
       '支持桌面端和移动端',
       '无需注册，即开即用',
     ],
