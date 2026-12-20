@@ -1,3 +1,5 @@
+import searchNames from '@/generated/en/search.json';
+const aliases: Record<string, string[]> = searchNames;
 /**
  * 配置驱动的工具注册表
  *
@@ -514,7 +516,7 @@ export function searchTools(query: string): ToolMeta[] {
     score: Math.max(
       imageIntent && tool.id === 'image-compressor' ? 150 : 0,
       match(q, tool.name) * 1.25,
-      ...[tool.id, ...tool.keywords].map(field => match(q, field)),
+      ...[tool.id, ...(aliases[tool.id] || []), ...tool.keywords].map(field => match(q, field)),
       match(q, TOOL_CATEGORIES[tool.category].label) * 0.4,
       normalize(tool.description).includes(q) ? 15 : 0,
     ),

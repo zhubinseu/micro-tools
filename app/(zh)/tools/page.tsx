@@ -1,3 +1,4 @@
+import { pageLinks } from '@/i18n/urls';
 import { absoluteUrl, SITE_NAME } from '@/lib/seo';
 
 import {
@@ -19,8 +20,8 @@ import {
 export const metadata = {
   title: '所有工具',
   description: '按分类查找图片、文档、开发工具和趣味测评。',
-  alternates: { canonical: absoluteUrl('/tools/') },
-  openGraph: { title: '所有工具', siteName: SITE_NAME, url: absoluteUrl('/tools/') },
+  alternates: pageLinks(absoluteUrl('/tools/')),
+  openGraph: { title: '所有工具', locale: 'zh_CN', siteName: SITE_NAME, url: absoluteUrl('/tools/') },
 };
 
 export default function ToolsPage() {

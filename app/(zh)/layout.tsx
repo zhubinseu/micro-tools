@@ -1,11 +1,12 @@
+import { pageLinks } from '@/i18n/urls';
 import type { Metadata } from 'next';
 import Script from 'next/script';
-import './globals.css';
+import '../globals.css';
 import { ThemeProvider } from '@/components/theme-provider';
 import { SiteHeader } from '@/components/site-header';
 import { SiteFooter } from '@/components/site-footer';
 import { CommandPaletteProvider } from '@/components/command-palette';
-import { buildWebSiteJsonLd, toJsonLdScript, SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_KEYWORDS } from '@/lib/seo';
+import { absoluteUrl, buildWebSiteJsonLd, toJsonLdScript, SITE_URL, SITE_NAME, SITE_DESCRIPTION, SITE_KEYWORDS } from '@/lib/seo';
 
 // 使用系统字体栈，避免构建时依赖 Google Fonts CDN
 // 符合 Micro-Tools 的"本地优先、无外部依赖"理念
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
     description: SITE_DESCRIPTION,
     type: 'website',
     locale: 'zh_CN',
-    url: SITE_URL,
+    url: absoluteUrl(),
     siteName: SITE_NAME,
   },
   twitter: {
@@ -45,9 +46,7 @@ export const metadata: Metadata = {
       'max-video-preview': -1,
     },
   },
-  alternates: {
-    canonical: SITE_URL,
-  },
+  alternates: pageLinks(absoluteUrl()),
 };
 
 // 站点级 JSON-LD（WebSite schema）

@@ -1,3 +1,4 @@
+import { LocalizedError } from '@/lib/localized-error';
 import { encodeImage } from './image-output';
 
 export type Mode =
@@ -47,7 +48,7 @@ export const multi = (mode: Mode) => ['image-to-pdf', 'image-watermark', 'image-
 
 export function makeCanvas(w: number, h: number) {
   if (w < 1 || h < 1 || w * h > 16000000 || w > 16384 || h > 16384)
-    throw Error('输出尺寸超出限制，请缩小原图或减少图片数量。');
+    throw new LocalizedError('输出尺寸超出限制，请缩小原图或减少图片数量。');
   const el = document.createElement('canvas');
   el.width = w;
   el.height = h;
@@ -56,7 +57,7 @@ export function makeCanvas(w: number, h: number) {
 
 export async function loadSource(file: File): Promise<Source> {
   if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 25e6)
-    throw Error('每张需为 25 MB 以内的 JPG、PNG 或 WebP。');
+    throw new LocalizedError('每张需为 25 MB 以内的 JPG、PNG 或 WebP。');
   const image = new Image();
   const url = URL.createObjectURL(file);
   try {
@@ -67,7 +68,7 @@ export async function loadSource(file: File): Promise<Source> {
     if (!w || !h || w * h > 16000000 || Math.max(w, h) > 16384) throw Error();
     return { name: file.name, image, w, h };
   } catch {
-    throw Error('图片无法读取或超过 1600 万像素，请换用较小的有效图片。');
+    throw new LocalizedError('图片无法读取或超过 1600 万像素，请换用较小的有效图片。');
   } finally {
     URL.revokeObjectURL(url);
   }
@@ -81,7 +82,7 @@ export function layout(mode: Mode, sources: Source[], index: number, s: Settings
     w = s.width;
     h = s.height;
     if (![w, h].every((n) => Number.isInteger(n) && n >= 1 && n <= (mode === 'id-photo' ? 2000 : 10000)))
-      throw Error(mode === 'id-photo' ? '宽高需为 1 到 2000 的整数。' : '宽高需为 1 到 10000 的整数。');
+      throw new LocalizedError(mode === 'id-photo' ? '宽高需为 1 到 2000 的整数。' : '宽高需为 1 到 10000 的整数。');
   } else if (mode === 'image-crop') {
     const [a, b] = s.ratio === '原图' ? [w, h] : s.ratio.split(':').map(Number);
     const scale = (Math.min(w / a, h / b) * 100) / s.zoom;
@@ -102,7 +103,7 @@ export function layout(mode: Mode, sources: Source[], index: number, s: Settings
   } else if (mode === 'image-split') {
     const { rows, cols } = s;
     if (![rows, cols].every((n) => Number.isInteger(n) && n >= 1 && n <= 10) || rows > h || cols > w)
-      throw Error('行列数应为 1 到 10 的整数，且不能超过图片像素。');
+      throw new LocalizedError('行列数应为 1 到 10 的整数，且不能超过图片像素。');
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < cols; c++) {
         // Shared boundaries keep every pixel exactly once, even for odd dimensions.
@@ -126,7 +127,7 @@ export function layout(mode: Mode, sources: Source[], index: number, s: Settings
       h: item.h * fit,
     });
   }
-  if (w * h > 16000000 || Math.max(w, h) > 16384) throw Error('输出过大，请减少图片或缩小尺寸。');
+  if (w * h > 16000000 || Math.max(w, h) > 16384) throw new LocalizedError('输出过大，请减少图片或缩小尺寸。');
   const scale = (Math.max(w / item.w, h / item.h) * s.zoom) / 100;
   return {
     w,
@@ -267,7 +268,7 @@ export function sheetLayout(w: number, h: number) {
 export function printSheet(photo: HTMLCanvasElement) {
   const { width: w, height: h } = photo;
   const { cols, rows, count } = sheetLayout(w, h);
-  if (!count || count > 100) throw Error('该尺寸不适合 6 寸排版。');
+  if (!count || count > 100) throw new LocalizedError('该尺寸不适合 6 寸排版。');
   const out = makeCanvas(1800, 1200);
   const ctx = out.getContext('2d')!;
   ctx.fillStyle = '#fff';
@@ -312,7 +313,7 @@ export async function encode(canvas: HTMLCanvasElement, format: string, kb = 0, 
     new AbortController().signal,
   );
   const result = photo && format === 'jpg' ? await density300(blob) : blob;
-  if (kb && result.size > kb * 1000) throw Error('保持像素尺寸时无法达到这个上限，请提高 KB 上限。');
+  if (kb && result.size > kb * 1000) throw new LocalizedError('保持像素尺寸时无法达到这个上限，请提高 KB 上限。');
   return result;
 }
 

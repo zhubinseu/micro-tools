@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { LanguageSwitch } from '@/i18n/language-switch';
 import Link from 'next/link';
 import { useTheme } from 'next-themes';
 import { Moon, Sun, Layers, Search } from 'lucide-react';
@@ -22,12 +23,12 @@ export function SiteHeader() {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 max-w-6xl px-4 sm:px-8 items-center justify-between">
-        <Link href="/" className="flex items-center gap-2">
+        <Link href="/" aria-label="Bayaba 工具箱" className="flex items-center gap-2">
           <Layers className="h-8 w-8 rounded-xl bg-indigo-600 p-1.5 text-white" />
-          <span className="text-base font-bold tracking-tight sm:text-lg">Bayaba 工具箱</span>
+          <span className="hidden min-[400px]:inline text-base font-bold tracking-tight sm:text-lg">Bayaba 工具箱</span>
         </Link>
 
-        <nav className="flex items-center gap-3 sm:gap-6 text-sm font-medium">
+        <nav className="flex items-center gap-3 md:gap-6 text-sm font-medium">
           <Link
             href="/"
             className="hidden sm:block text-foreground/70 transition-colors hover:text-foreground"
@@ -57,13 +58,14 @@ export function SiteHeader() {
           </DropdownMenu>
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-0 sm:gap-2">
+          <LanguageSwitch />
           {/* Command Palette 触发按钮 */}
           <Button
             variant="outline"
             size="sm"
             onClick={() => setPaletteOpen(true)}
-            className="hidden h-9 gap-2 px-3 text-xs text-muted-foreground sm:flex"
+            className="hidden h-9 gap-2 px-3 text-xs text-muted-foreground md:flex"
             aria-label="打开命令面板"
           >
             <Search className="h-3.5 w-3.5" />
@@ -77,7 +79,7 @@ export function SiteHeader() {
             variant="ghost"
             size="icon"
             onClick={() => setPaletteOpen(true)}
-            className="h-9 w-9 sm:hidden"
+            className="h-9 w-9 md:hidden"
             aria-label="打开命令面板"
           >
             <Search className="h-4 w-4" />

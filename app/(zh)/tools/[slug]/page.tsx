@@ -1,3 +1,4 @@
+import { pageLinks } from '@/i18n/urls';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 
@@ -6,6 +7,7 @@ import { ToolShell } from '@/components/tool-shell';
 import { ToolLoader } from '@/components/tool-loader';
 import {
   SITE_NAME,
+  toolKeywords,
   toolUrl,
   buildSoftwareApplicationJsonLd,
   buildBreadcrumbJsonLd,
@@ -80,12 +82,10 @@ export async function generateMetadata({
   return {
     title: tool.name,
     description: tool.description,
-    keywords: tool.keywords,
+    keywords: toolKeywords(tool),
 
     // canonical URL——防止多路径重复内容
-    alternates: {
-      canonical: url,
-    },
+    alternates: pageLinks(url),
 
     // robots：允许索引和跟踪链接
     robots: {
