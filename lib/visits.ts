@@ -1,4 +1,4 @@
-// All state stays on this origin. No visitor IDs, filenames or input values.
+import { reportVisit } from './audience';
 const key = 'bayaba.visit.v1';
 export const optOut = 'bayaba.analytics.off';
 const idle = 30 * 60_000;
@@ -71,6 +71,7 @@ export function listen(send: Send) {
     } catch {
       return;
     }
+    reportVisit(active, id, success);
     queue.forEach((fn) => fn());
   }
   function tick() {
