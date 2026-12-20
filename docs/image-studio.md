@@ -34,3 +34,11 @@ node tests/image-studio.cjs
 ```
 
 支持用 `CHROMIUM_PATH` 指定本地 Chromium。测试在浏览器中生成样本，解析实际下载的 JPG、PNG、ZIP 和 PDF，同时检查 320、375、768 像素宽度的布局。
+
+## 图片背景移除
+
+入口为 /tools/background-remover/ 和 /en/tools/background-remover/。支持 25 MB、1600 万像素以内的 JPG、PNG、WebP，输出原分辨率 PNG，默认透明底。切换处理模式会清空画笔记录。
+
+- 智能模式仅在导入后启动同源 Worker，用 U²-Net 小模型在 320 × 320 下估算主体，放大蒙版后在原图合成。首次加载约 15 MB，模型资源由构建脚本从锁定的 npm 依赖复制，说明见 /cutout/NOTICE.txt。模型不可用或超过 60 秒会切到取色。
+- 取色模式沿连通区域移除相近颜色，默认取左上角，也可点选其他背景。仅选取色无需下载模型。半透明物体、发丝、复杂场景建议用擦除、恢复画笔检查修边。
+- 构建后运行 tests/edits.cjs，验证智能分割、取色、画笔、撤销和 PNG 回读。测试方法同办公工具。

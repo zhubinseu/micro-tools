@@ -256,6 +256,16 @@ export const TOOL_REGISTRY: ToolMeta[] = [
     runtime: 'client',
   },
   {
+    id: 'pdf-editor',
+    name: 'PDF 编辑',
+    description: '在 PDF 上添加文字、图片、高亮或手写签名，旋转和删除页面。',
+    category: 'office',
+    keywords: ['pdf编辑', 'pdf签名', '批注', '高亮', '填写', '加文字', '插入图片', '旋转', 'annotate', 'sign', 'edit pdf'],
+    icon: 'PenLine',
+    componentPath: '@/components/tools/pdf-editor',
+    runtime: 'client',
+  },
+  {
     id: 'pdf-sort',
     name: 'PDF 排序',
     description: '拖动页面调整 PDF 页序，支持倒序排列和恢复原顺序。',
@@ -465,6 +475,16 @@ export const TOOL_REGISTRY: ToolMeta[] = [
     ],
     icon: 'Contact',
     componentPath: '@/components/tools/image-studio',
+    runtime: 'client',
+  },
+  {
+    id: 'background-remover',
+    name: '图片背景移除',
+    description: '一键识别主体，取色去底，画笔修边，导出透明或纯色背景 PNG。',
+    category: 'media',
+    keywords: ['抠图', '去背景', '背景透明', '换底', '去白底', '透明png', 'remove background', 'cutout'],
+    icon: 'Eraser',
+    componentPath: '@/components/tools/background-remover',
     runtime: 'client',
   },
   {
