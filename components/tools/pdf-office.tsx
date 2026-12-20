@@ -33,6 +33,7 @@ import {
   type PdfMode,
   type SplitMode,
 } from '@/lib/pdf-office';
+import { convertA3, demoA3, paper } from '@/lib/pdf-a4';
 import { downloadBlob } from '@/lib/icon-extract';
 import { track } from '@/lib/analytics';
 
@@ -73,12 +74,15 @@ const small = 'rounded-md p-1.5 hover:bg-muted disabled:opacity-25';
 const config = {
   'pdf-merge': ['合并 PDF', '选择两份或更多 PDF，用箭头调整文件顺序。'],
   'pdf-split': ['拆分 PDF', '按单页、连续范围拆分，或将指定页提取到同一文件。'],
+  'pdf-a3-to-a4': ['转换并下载 A4', '自动识别 A3 页面，默认整页缩放，保留横竖方向。'],
   'pdf-sort': ['下载排序后的 PDF', '拖动页面或使用箭头排序，卡片上的数字为原始页码。'],
   'pdf-delete': ['下载保留页 PDF', '点击要删除的页面，确认保留页数后下载新文件。'],
   'pdf-to-image': ['导出图片', '选择页码和分辨率，多张图片将打包为 ZIP。'],
 };
 
 function PdfEditor({ mode }: { mode: PdfMode }) {
+  const a4 = mode === 'pdf-a3-to-a4';
+  const [divide, setDivide] = useState(false);
   const merge = mode === 'pdf-merge',
     sort = mode === 'pdf-sort',
     del = mode === 'pdf-delete',
@@ -103,6 +107,8 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
   const [error, setError] = useState('');
   const [over, setOver] = useState(false);
   const pages = useMemo(() => pagesOf(files), [files]);
+  const sizes = useMemo(() => a4 ? pages.map(p => paper(p.source.doc.getPage(p.number - 1))) : [], [a4, pages]);
+  const matches = sizes.filter(p => p.a3).length;
   const total = pages.length;
   const view = sort ? order.map((n) => pages[n - 1]) : pages;
   const first = batch * chunk;
@@ -127,6 +133,7 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
     files.filter((f) => !next.includes(f)).forEach(release);
     const count = next.reduce((a, f) => a + f.view.numPages, 0);
     setFiles(next);
+    setDivide(false);
     setOrder(sequence(count));
     setBatch(0);
     setFocus(null);
@@ -143,7 +150,7 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
     const next = merge && !demo && !example ? files.slice() : [];
     const fresh: Source[] = [];
     try {
-      if (example) list = merge ? [await demoPdf(), await demoPdf(true)] : [await demoPdf()];
+      if (example) list = a4 ? [await demoA3()] : merge ? [await demoPdf(), await demoPdf(true)] : [await demoPdf()];
       if (next.length + list.length > (merge ? 20 : 1))
         throw new LocalizedError(merge ? '一次最多合并 20 份 PDF。' : '此工具每次处理一份 PDF。');
       if (list.some((f) => !(/\.pdf$/i.test(f.name) || f.type === 'application/pdf')))
@@ -187,6 +194,7 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
   const chosen = new Set(picked);
   const kept = pages.filter((p) => !chosen.has(p.number));
   if (!invalid && total) {
+    if (a4 && !matches) invalid = '未检测到 A3 页面，请检查原文件的纸张尺寸。';
     if (merge && files.length < 2) invalid = '请再添加一份 PDF。';
     if (ranges && !picked.length) invalid = del ? '请选择要删除的页面。' : '请选择需要导出的页面。';
     if (del && !kept.length) invalid = '请至少保留一页。';
@@ -229,10 +237,13 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
     setBusy('正在生成…');
     const controller = new AbortController();
     task.current = controller;
-    const kind = demo ? 'sample' : image ? format : 'pdf';
+    const kind = demo ? 'sample' : a4 ? (divide ? 'divide' : 'fit') : image ? format : 'pdf';
     event('started', kind);
     try {
-      const { name, blob } = await exportPages({
+      const { name, blob } = a4 ? {
+        name: files[0].name.replace(/\.pdf$/i, '') + (divide ? '-A4-split.pdf' : '-A4.pdf'),
+        blob: await convertA3(files[0].doc, divide, controller.signal, n => setBusy('正在生成 ' + n + ' / ' + total)),
+      } : await exportPages({
         mode,
         groups,
         format,
@@ -449,6 +460,10 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
                       onClick={() => (ranges ? toggle(page.number) : setFocus(pos))}
                     >
                       <Thumbnail page={page} />
+                      {a4 && <span className="absolute left-1 top-1 rounded bg-slate-900/80 px-1.5 py-1 text-[10px] text-white">
+                        {sizes[pos].a3 ? 'A3' : '原尺寸'} · {sizes[pos].width} × {sizes[pos].height} mm
+                      </span>}
+                      {a4 && divide && sizes[pos].a3 && <span aria-hidden className={'absolute border-dashed border-indigo-500 ' + (sizes[pos].width > sizes[pos].height ? 'inset-y-1 left-1/2 border-l-2' : 'inset-x-1 top-1/2 border-t-2')} />}
                       {selected && (
                         <span
                           className={
@@ -501,7 +516,7 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
               })}
             </div>
           </div>
-          <div className="min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm lg:sticky lg:top-20">
+          <div className={'min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm lg:sticky lg:top-20 ' + (a4 ? 'order-first lg:order-last' : '')}>
             <h2 className="font-semibold">{merge ? '文件顺序' : '导出设置'}</h2>
             <p className="text-xs leading-5 text-muted-foreground">{config[mode][1]}</p>
             {files.map((file, i) => (
@@ -547,6 +562,21 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
                 )}
               </div>
             ))}
+            {a4 && matches > 0 && (
+              <div className="space-y-3">
+                <div className="rounded-lg bg-indigo-50 p-3 text-sm font-medium text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200">
+                  A3 × {matches} · {total} → {total + (divide ? matches : 0)} 页
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button className={active} aria-pressed={!divide} onClick={() => {setDivide(false); resetMessages()}}>整页缩放</button>
+                  <button className={active} aria-pressed={divide} onClick={() => {setDivide(true); resetMessages()}}>对半拆分</button>
+                </div>
+                <p className="text-xs leading-5 text-muted-foreground">
+                  {divide ? '沿虚线从中间拆分。横版先左后右，竖版先上后下。' : '按约 70.7% 等比缩小并居中，每张 A3 输出一张 A4。'}
+                  {' '}其他纸张尺寸原样保留。请核对批注和表单，转换页可能丢失这些内容。
+                </p>
+              </div>
+            )}
             {split && (
               <div className="flex flex-wrap gap-1.5">
                 {(['逐页拆分', '按范围拆分', '提取为一份'] as const).map((m) => (
@@ -643,12 +673,12 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
               }
               aria-live="polite"
             >
-              {invalid ||
+              {invalid || (a4 ? '按可见区域识别 A3（297 × 420 mm），允许 2 mm 误差。' :
                 (del
                   ? '删除 ' + picked.length + ' 页 · 保留 ' + kept.length + ' 页'
                   : groups.length > 1
                     ? '共 ' + groups.length + ' 份，打包为 ZIP'
-                    : '共 ' + groups[0].length + ' 页 · 单文件下载')}
+                    : '共 ' + groups[0].length + ' 页 · 单文件下载'))}
             </p>
             <Button
               className="w-full gap-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700"

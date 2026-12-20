@@ -236,6 +236,16 @@ export const TOOL_REGISTRY: ToolMeta[] = [
     runtime: 'client',
   },
   {
+    id: 'pdf-a3-to-a4',
+    name: 'PDF A3 转 A4',
+    description: '把 A3 页面等比缩放为 A4，或将双页对开稿拆成两张 A4，其他尺寸保持不变。',
+    category: 'office',
+    keywords: ['a3转a4', 'a3转成a4', 'pdf缩印', 'a3缩印', 'a3拆分', 'a3一分为二', '对开', 'a3toa4', 'resize pdf', 'split a3', 'paper size'],
+    icon: 'Files',
+    componentPath: '@/components/tools/pdf-office',
+    runtime: 'client',
+  },
+  {
     id: 'pdf-sort',
     name: 'PDF 排序',
     description: '拖动页面调整 PDF 页序，支持倒序排列和恢复原顺序。',

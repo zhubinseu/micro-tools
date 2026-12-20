@@ -61,6 +61,7 @@ const TOOL_COMPONENTS: Record<string, React.ComponentType> = {
   'mermaid-preview': dynamic(() => import('@/components/tools/mermaid-preview'), { loading: ToolLoading, ssr: false }),
   'pdf-merge': () => <PdfOffice mode="pdf-merge" />,
   'pdf-split': () => <PdfOffice mode="pdf-split" />,
+  'pdf-a3-to-a4': () => <PdfOffice mode="pdf-a3-to-a4" />,
   'pdf-sort': () => <PdfOffice mode="pdf-sort" />,
   'pdf-delete': () => <PdfOffice mode="pdf-delete" />,
   'pdf-to-image': () => <PdfOffice mode="pdf-to-image" />,

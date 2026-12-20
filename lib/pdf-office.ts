@@ -4,7 +4,7 @@ import type { PDFDocument } from 'pdf-lib';
 import pdfPackage from 'pdfjs-dist/package.json';
 import { zipSync } from 'fflate';
 
-export type PdfMode = 'pdf-merge' | 'pdf-split' | 'pdf-sort' | 'pdf-delete' | 'pdf-to-image';
+export type PdfMode = 'pdf-a3-to-a4' | 'pdf-merge' | 'pdf-split' | 'pdf-sort' | 'pdf-delete' | 'pdf-to-image';
 export type Source = { name: string; size: number; view: PDFDocumentProxy; doc: PDFDocument };
 export type Page = { source: Source; number: number };
 export type SplitMode = '逐页拆分' | '按范围拆分' | '提取为一份';
