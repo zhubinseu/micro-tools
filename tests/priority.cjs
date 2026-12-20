@@ -113,7 +113,7 @@ async function test() {
     assert.deepEqual(errors, []);
     console.log('HTML isolation, original source, reset and analytics OK');
     await open('image-split');
-    await p.getByText('微调分割线').click();
+    await p.getByText('微调分割线', { exact: true }).click();
     const line = p.getByLabel('竖线 1', { exact: true });
     const width = Number(await line.inputValue());
     await line.press('ArrowRight');

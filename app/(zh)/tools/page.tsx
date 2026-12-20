@@ -1,3 +1,6 @@
+import Link from 'next/link';
+import { Explore } from '@/components/seo-links';
+import { topics, topicPath } from '@/lib/topics';
 import { pageLinks } from '@/i18n/urls';
 import { absoluteUrl, SITE_NAME } from '@/lib/seo';
 
@@ -36,6 +39,10 @@ export default function ToolsPage() {
         </p>
       </div>
 
+      <nav className="mb-8 flex flex-wrap gap-3">
+        {topics.filter(t=>t.category).map(t=><Link key={t.slug} className="rounded-lg border px-3 py-2 text-sm hover:underline" href={topicPath(t)}>{t.title} →</Link>)}
+      </nav>
+      <Explore />
       {Object.entries(grouped).map(([key, tools]) => {
         if (tools.length === 0) return null;
         const category = TOOL_CATEGORIES[key as ToolCategory];

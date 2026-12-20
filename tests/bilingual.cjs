@@ -47,6 +47,8 @@ async function run() {
   const paths = [
     '/',
     '/tools/',
+    ...['categories','solutions','guides'].flatMap(section =>
+      fs.readdirSync('out/'+section, { withFileTypes: true }).filter(f=>f.isDirectory()).map(f=>'/'+section+'/'+f.name+'/')),
     ...fs
       .readdirSync('out/tools', { withFileTypes: true })
       .filter((f) => f.isDirectory())

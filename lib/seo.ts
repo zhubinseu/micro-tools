@@ -1,3 +1,4 @@
+import { categoryPath } from '@/lib/topics';
 /**
  * SEO 配置与结构化数据生成
  *
@@ -34,7 +35,7 @@ export const SITE_SHORT_NAME = 'Bayaba 工具箱';
 
 /** 站点默认描述 */
 export const SITE_DESCRIPTION =
-  '免费在线合并拆分 PDF、处理图片、对比文本、编辑 Markdown 和格式化 JSON。无需注册，文件在浏览器本地处理。';
+  '压缩报名照片、拆分 A3 试卷、将 Markdown 转为 Word。无需注册，文件在浏览器本地处理。';
 
 /** 站点默认关键词 */
 export const SITE_KEYWORDS = [
@@ -180,7 +181,7 @@ export function buildBreadcrumbJsonLd(tool: ToolMeta): Record<string, unknown> {
         '@type': 'ListItem',
         position: 3,
         name: categoryLabel,
-        item: absoluteUrl(`/tools/#${tool.category}`),
+        item: absoluteUrl(categoryPath(tool.category)),
       },
       {
         '@type': 'ListItem',

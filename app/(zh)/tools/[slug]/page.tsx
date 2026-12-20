@@ -1,3 +1,4 @@
+import { toolContent } from '@/lib/tool-content';
 import { pageLinks } from '@/i18n/urls';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
@@ -76,12 +77,13 @@ export async function generateMetadata({
   const categoryLabel = TOOL_CATEGORIES[tool.category]?.label ?? '工具';
 
   // 完整标题：工具名 + 分类标签（丰富搜索结果展示）
-  const ogTitle = `${tool.name} · ${categoryLabel} | ${SITE_NAME}`;
-  const ogDescription = tool.description;
+  const title = toolContent[tool.id]?.title ?? tool.name;
+  const ogTitle = `${title} · ${categoryLabel} | ${SITE_NAME}`;
+  const ogDescription = toolContent[tool.id]?.description ?? tool.description;
 
   return {
-    title: tool.name,
-    description: tool.description,
+    title,
+    description: ogDescription,
     keywords: toolKeywords(tool),
 
     // canonical URL——防止多路径重复内容
