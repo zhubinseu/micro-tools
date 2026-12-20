@@ -58,9 +58,18 @@ export function ToolShell({ tool, children }: ToolShellProps) {
           <p>此工具不审核证件规范。请核实接收方对底色、留白、头部比例和是否允许换底的要求。</p>
         </section>
       )}
+      {tool.id.startsWith('pdf-') && (
+        <section className="mt-8 space-y-2 text-sm leading-6 text-muted-foreground">
+          <h2 className="text-base font-semibold text-foreground">处理前请确认</h2>
+          <p>可先试用示例，再选择自己的 PDF。页码按文件中的实际顺序从 1 算起，与印刷页码可能不同。点击放大镜可以逐页核对。</p>
+          <p>导出会生成新文件。书签、表单、附件及数字签名可能无法保留，请保存原件并核验结果。删除页面不适用于敏感信息脱敏。</p>
+          <Link className="inline-block underline" href="/tools/image-to-pdf/">需要把图片合并为 PDF？</Link>
+        </section>
+      )}
       {related.length > 0 && (
         <nav aria-label="相关工具" className="mt-8 flex flex-wrap gap-4 border-t pt-5 text-sm">
           <span className="text-muted-foreground">相关工具</span>
+          {tool.id === 'image-to-pdf' && <Link href="/tools/pdf-to-image/" className="hover:underline">PDF 转图片</Link>}
           {related.map(t => <Link key={t.id} className="hover:underline" href={`/tools/${t.id}/`}>{t.name}</Link>)}
         </nav>
       )}

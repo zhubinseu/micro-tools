@@ -33,13 +33,16 @@ export const SITE_SHORT_NAME = 'Bayaba 工具箱';
 
 /** 站点默认描述 */
 export const SITE_DESCRIPTION =
-  '免费在线压缩图片、提取透明图标、编辑 Markdown 和格式化 JSON。无需注册，文件在浏览器本地处理。';
+  '免费在线合并拆分 PDF、处理图片、对比文本、编辑 Markdown 和格式化 JSON。无需注册，文件在浏览器本地处理。';
 
 /** 站点默认关键词 */
 export const SITE_KEYWORDS = [
   'micro-tools',
   '在线工具',
   '图片压缩',
+  'PDF 合并',
+  'PDF 拆分',
+  '文本对比',
   '图标提取',
   'Markdown 编辑器',
   '浏览器工具',
@@ -52,7 +55,7 @@ export const SITE_KEYWORDS = [
 export const SITE_LOCALE = 'zh_CN';
 
 /** 联系邮箱（用于 JSON-LD author） */
-export const SITE_AUTHOR_EMAIL = 'zhubinseu@gmail.com';
+export const SITE_AUTHOR_EMAIL = '';
 
 /** GitHub 仓库地址 */
 export const SITE_GITHUB_URL = 'https://github.com/zhubinseu/micro-tools';
@@ -67,6 +70,7 @@ const CATEGORY_TO_SCHEMA: Record<ToolCategory, string> = {
   encoder: 'DeveloperApplication',
   formatter: 'DeveloperApplication',
   generator: 'UtilitiesApplication',
+  office: 'BusinessApplication',
   editor: 'BusinessApplication',
   media: 'MultimediaApplication',
   physics: 'EducationalApplication',

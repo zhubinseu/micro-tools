@@ -30,6 +30,7 @@ export type ToolRuntime = 'client' | 'edge';
  * 工具分类
  */
 export type ToolCategory =
+  | 'office'
   | 'quiz' // 趣味测评（置顶推荐）
   | 'crypto' // 加密与哈希
   | 'converter' // 转换器
@@ -73,6 +74,10 @@ export const TOOL_CATEGORIES: Record<
   ToolCategory,
   { label: string; description: string }
 > = {
+  office: {
+    label: 'PDF 与办公',
+    description: 'PDF 页面处理、转图片和文本对比、去重与清洗',
+  },
   quiz: {
     label: '趣味测评',
     description: 'MBTI 等人格与趣味心理测评工具，纯本地计算',
@@ -98,7 +103,7 @@ export const TOOL_CATEGORIES: Record<
     description: 'UUID、密码、Lorem 等内容生成工具',
   },
   editor: {
-    label: '文本与办公',
+    label: '写作与编辑',
     description: '编辑 Markdown 文稿，统计字数与阅读时间',
   },
   media: {
@@ -203,6 +208,87 @@ export const TOOL_REGISTRY: ToolMeta[] = [
     keywords: ['worker', 'web worker', 'wasm', 'compute', 'heavy', 'background', '计算', '后台', 'worker demo'],
     icon: 'Cpu',
     componentPath: '@/components/tools/heavy-compute-demo',
+    runtime: 'client',
+  },
+
+  {
+    id: 'pdf-merge',
+    name: 'PDF 合并',
+    description: '将多份 PDF 按指定顺序合并为一份，预览每份文件的页面。',
+    category: 'office',
+    keywords: ['pdf', '合并pdf', '合并', '拼接pdf', '多个pdf合并', 'merge', 'pdf合并工具'],
+    icon: 'Files',
+    componentPath: '@/components/tools/pdf-office',
+    runtime: 'client',
+  },
+  {
+    id: 'pdf-split',
+    name: 'PDF 拆分',
+    description: '逐页拆分 PDF，按页码范围分组，或提取指定页另存。',
+    category: 'office',
+    keywords: ['拆分pdf', '拆分', 'pdf分割', '分割pdf', '分拆', '拆页', '提取页面', 'pdf提取', 'split'],
+    icon: 'Split',
+    componentPath: '@/components/tools/pdf-office',
+    runtime: 'client',
+  },
+  {
+    id: 'pdf-sort',
+    name: 'PDF 排序',
+    description: '拖动页面调整 PDF 页序，支持倒序排列和恢复原顺序。',
+    category: 'office',
+    keywords: ['pdf页面排序', 'pdf重排', 'pdf调序', 'pdf调整顺序', '排序', '调整页序', 'reorder', 'sort'],
+    icon: 'ListOrdered',
+    componentPath: '@/components/tools/pdf-office',
+    runtime: 'client',
+  },
+  {
+    id: 'pdf-delete',
+    name: 'PDF 删页',
+    description: '选择缩略图或输入页码，批量删除 PDF 页面并另存。',
+    category: 'office',
+    keywords: ['pdf删除页面', '删除pdf页面', 'pdf删除页', '删除页', 'pdf删除', '删页', '删除空白页', 'delete'],
+    icon: 'FileMinus',
+    componentPath: '@/components/tools/pdf-office',
+    runtime: 'client',
+  },
+  {
+    id: 'pdf-to-image',
+    name: 'PDF 转图片',
+    description: '把指定页面转换为 PNG 或 JPG，支持高清渲染和多页打包。',
+    category: 'office',
+    keywords: ['pdf转jpg', 'pdf转jpeg', 'pdf转png', 'pdf转图', 'pdf转照片', 'pdftojpg', 'pdftopng', 'pdf2jpg', 'pdf2png'],
+    icon: 'FileImage',
+    componentPath: '@/components/tools/pdf-office',
+    runtime: 'client',
+  },
+  {
+    id: 'text-diff',
+    name: '文本对比',
+    description: '按行对照两个版本的文本，标出新增、删除和行内变化。',
+    category: 'office',
+    keywords: ['文本比较', '文字对比', '文本差异', '文档对比', '字符串对比', '对比', 'diff', 'compare'],
+    icon: 'Columns2',
+    componentPath: '@/components/tools/text-office',
+    runtime: 'client',
+  },
+  {
+    id: 'text-dedupe',
+    name: '文本去重',
+    description: '按行去除重复内容，保留首次出现的顺序，可忽略大小写和首尾空格。',
+    category: 'office',
+    keywords: ['删除重复行', '去重', '去重复', '行去重', '字符串去重', '重复行', '去重工具', 'dedupe', 'unique'],
+    icon: 'ListChecks',
+    componentPath: '@/components/tools/text-office',
+    runtime: 'client',
+  },
+  {
+    id: 'text-clean',
+    name: '文本清洗',
+    description: '批量清理多余空格、空行和不可见字符，支持全角转半角。',
+    category: 'office',
+    keywords: ['清洗', '清理文本', '文本清理', '去空行', '去空格', '空白行', '全角转半角', '格式清理', 'clean', 'trim'],
+    icon: 'Eraser',
+    componentPath: '@/components/tools/text-office',
     runtime: 'client',
   },
 

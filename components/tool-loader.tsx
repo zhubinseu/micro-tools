@@ -42,7 +42,22 @@ const Studio = dynamic(() => import('@/components/tools/image-studio'), {
   loading: ToolLoading, ssr: false,
 });
 
+const PdfOffice = dynamic(() => import('@/components/tools/pdf-office'), {
+  loading: ToolLoading, ssr: false,
+});
+const TextOffice = dynamic(() => import('@/components/tools/text-office'), {
+  loading: ToolLoading, ssr: false,
+});
+
 const TOOL_COMPONENTS: Record<string, React.ComponentType> = {
+  'pdf-merge': () => <PdfOffice mode="pdf-merge" />,
+  'pdf-split': () => <PdfOffice mode="pdf-split" />,
+  'pdf-sort': () => <PdfOffice mode="pdf-sort" />,
+  'pdf-delete': () => <PdfOffice mode="pdf-delete" />,
+  'pdf-to-image': () => <PdfOffice mode="pdf-to-image" />,
+  'text-diff': () => <TextOffice mode="text-diff" />,
+  'text-dedupe': () => <TextOffice mode="text-dedupe" />,
+  'text-clean': () => <TextOffice mode="text-clean" />,
   'id-photo': () => <Studio mode="id-photo" />,
   'image-crop': () => <Studio mode="image-crop" />,
   'image-stitch': () => <Studio mode="image-stitch" />,
