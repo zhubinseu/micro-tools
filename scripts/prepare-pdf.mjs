@@ -18,3 +18,8 @@ const mermaid = dirname(createRequire(import.meta.url).resolve('mermaid/package.
 mkdirSync('public/mermaid', { recursive: true });
 cpSync(join(mermaid, 'dist/mermaid.min.js'), 'public/mermaid/mermaid.min.js');
 cpSync(join(mermaid, 'LICENSE'), 'public/mermaid/LICENSE');
+
+const slides = dirname(createRequire(import.meta.url).resolve('pptxgenjs'));
+mkdirSync('public/pptx', { recursive: true });
+cpSync(join(slides, 'pptxgen.bundle.js'), 'public/pptx/pptxgen.bundle.js');
+cpSync(join(slides, '../LICENSE'), 'public/pptx/LICENSE');

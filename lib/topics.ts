@@ -39,9 +39,9 @@ export const topics: Topic[] = [
     section: 'categories',
     slug: 'ai',
     title: 'AI 内容处理工具',
-    description: '将模型生成的 Markdown 文稿、Mermaid 图表与图标素材转换成便于编辑、分享或打印的文件。',
+    description: '从提示词模板、Token 估算到文稿清洗、公众号排版和幻灯片导出，在浏览器中整理 AI 内容。',
     steps: [
-      '需要同事修改时选 Word，固定版面交付选 PDF。',
+      '清洗回答后可直接排版或导出 Word。演示文稿用二级标题分隔各页。',
       '发送到群聊时用长图，先检查复杂表格在手机上的可读性。',
       '流程图需要单独渲染，先在 Mermaid 中检查语法，再导出图片。',
     ],

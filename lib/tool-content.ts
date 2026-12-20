@@ -6,6 +6,41 @@ type ToolContent = {
   answer: string;
 };
 export const toolContent: Partial<Record<string, ToolContent>> = {
+  'wechat-editor': {
+    title: '微信公众号排版与 Markdown 富文本转换',
+    description: '将 Markdown 排成公众号文章，切换配色和字号，复制富文本。',
+    steps: ['粘贴文章 Markdown。', '选择主题，核对标题与表格。', '复制富文本到公众号编辑器。'],
+    question: '粘贴后样式会完全一致吗？',
+    answer: '编辑器可能过滤部分样式。发布前请用手机预览，外链图片需单独添加。',
+  },
+  'outline-to-ppt': {
+    title: 'Markdown 演示大纲转可编辑 PPTX',
+    description: '按 Markdown 标题自动分页，预览并导出可编辑的演示文稿。',
+    steps: ['用一级标题写封面。', '用二级标题分节，每行写一个要点。', '逐页预览后下载宽屏 PPTX。'],
+    question: '长段落如何处理？',
+    answer: '每行最多 36 个字符，每页最多六行正文。长文本自动续页，建议先精简为短句。',
+  },
+  'prompt-templates': {
+    title: 'AI 提示词模板与写作指令生成器',
+    description: '选择会议纪要、周报等任务，填写读者和要求，生成可复用提示词。',
+    steps: ['选择写作场景。', '填写读者、要求和材料。', '复制提示词到常用模型。'],
+    question: '会自动调用模型吗？',
+    answer: '模板在本地拼装，只有你自己将提示词提交给模型后才会生成回答。',
+  },
+  'ai-text-cleaner': {
+    title: 'AI 回答清洗与 Word 导出',
+    description: '清理思考标签、多余空行和外层围栏，保留代码块并导出 Word。',
+    steps: ['粘贴模型回答。', '勾选清理规则，对照原文。', '下载文稿或继续公众号排版。'],
+    question: '是否会删除文献编号？',
+    answer: '默认保留。删除数字引用可能影响数组下标，请核对结果再导出。',
+  },
+  'token-counter': {
+    title: '在线 Token 计数与上下文预算估算',
+    description: '本地计算两种编码的 Token 数量，核对上下文预算。',
+    steps: ['粘贴需要计数的文本。', '根据目标模型选择编码。', '设置预算并查看余量。'],
+    question: '能直接用于核算费用吗？',
+    answer: '仅按所选编码统计原文，实际用量还受模型、消息包装和输出影响。',
+  },
   'image-compressor': {
     title: '在线图片压缩，指定 KB 大小与批量格式转换',
     description: '报名系统限制每张 200 KB？批量压缩 JPG、PNG 或 WebP，逐张核对实际大小和像素尺寸。',

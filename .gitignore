@@ -54,3 +54,4 @@ next-env.d.ts
 /app/en/
 /generated/en/
 /public/mermaid/
+/public/pptx/
