@@ -348,7 +348,7 @@ export default function IconExtractor() {
   if (!image) {
     return (
       <>
-        <Button variant="outline" onClick={async () => {
+        <Button data-sample="" variant="outline" onClick={async () => {
           try { await handleFiles([await sampleSheet()], true); }
           catch { setError('示例加载失败，请选择本地图片。'); }
         }}>试用 12 个图标的示例图</Button>

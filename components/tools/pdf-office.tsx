@@ -333,7 +333,7 @@ function PdfEditor({ mode }: { mode: PdfMode }) {
             {!total || demo ? '选择 PDF' : merge ? '添加 PDF' : '更换 PDF'}
           </Button>
           {!total && (
-            <Button variant="outline" onClick={() => add([], true)}>
+            <Button data-sample="" variant="outline" onClick={() => add([], true)}>
               试用示例
             </Button>
           )}

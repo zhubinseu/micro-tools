@@ -1,3 +1,4 @@
+import { VisitAnalytics } from '@/components/visit-analytics';
 import { pageLinks } from '@/i18n/urls';
 import type { Metadata } from 'next';
 import Script from 'next/script';
@@ -74,32 +75,7 @@ export default function RootLayout({
         />
       </head>
       <body className="font-sans antialiased">
-        {/* 百度统计 */}
-        <Script id="baidu-analytics" strategy="afterInteractive">
-          {`
-            var _hmt = _hmt || [];
-            (function() {
-              var hm = document.createElement("script");
-              hm.src = "https://hm.baidu.com/hm.js?e454b73e32373f77a75fc4a10608150d";
-              var s = document.getElementsByTagName("script")[0];
-              s.parentNode.insertBefore(hm, s);
-            })();
-          `}
-        </Script>
-        {/* Google tag (gtag.js) */}
-        <Script
-          async
-          src="https://www.googletagmanager.com/gtag/js?id=G-X7TDFWHR71"
-          strategy="afterInteractive"
-        />
-        <Script id="google-analytics" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-X7TDFWHR71');
-          `}
-        </Script>
+        <VisitAnalytics />
         {/* 谷歌 AdSense */}
         <Script
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8985687724746847"

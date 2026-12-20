@@ -420,7 +420,7 @@ function Dropzone({
       </div>
 
       {!sources.length && (
-        <button type="button" className="text-sm font-medium text-primary hover:underline"
+        <button data-sample="" type="button" className="text-sm font-medium text-primary hover:underline"
           onClick={async () => {
             const { examples } = await import('@/lib/studio-example');
             const { image } = examples('image-crop')[0];
