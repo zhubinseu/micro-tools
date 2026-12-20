@@ -284,3 +284,10 @@
 .dark .hljs-strong {
   font-weight: bold;
 }
+
+.export-sheet { --border: 215 20% 84%; --muted: 215 25% 95%; --muted-foreground: 215 20% 35%; --primary: 225 70% 40%; }
+.export-sheet pre, .export-sheet pre code { overflow: visible !important; white-space: pre-wrap; overflow-wrap: anywhere; }
+.export-sheet pre, .export-sheet pre * { color: #253457 !important; background: #f1f5f9 !important; }
+.export-sheet pre code.hljs { line-height: 2; }
+.export-sheet img { max-height: 900px; object-fit: contain; }
+.export-sheet table { table-layout: fixed; }

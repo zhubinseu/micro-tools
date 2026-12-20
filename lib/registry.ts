@@ -32,6 +32,7 @@ export type ToolRuntime = 'client' | 'edge';
  * 工具分类
  */
 export type ToolCategory =
+  | 'ai'
   | 'office'
   | 'quiz' // 趣味测评（置顶推荐）
   | 'crypto' // 加密与哈希
@@ -76,6 +77,7 @@ export const TOOL_CATEGORIES: Record<
   ToolCategory,
   { label: string; description: string }
 > = {
+  ai: { label: 'AI 内容处理', description: '整理生成的图标、文稿与图表，导出办公和分享格式。' },
   office: {
     label: 'PDF 与办公',
     description: 'PDF 页面处理、转图片和文本对比、去重与清洗',
@@ -294,6 +296,56 @@ export const TOOL_REGISTRY: ToolMeta[] = [
     runtime: 'client',
   },
 
+  {
+    id: 'markdown-to-word',
+    name: 'Markdown 转 Word',
+    description: '导出可编辑的 DOCX，保留标题、表格、列表、代码和内嵌图片。',
+    category: 'ai',
+    keywords: ['md转word', 'markdown转docx', 'md2word', 'AI报告', 'chatgpt', 'docx'],
+    icon: 'PenLine',
+    componentPath: '@/components/tools/markdown-editor',
+    runtime: 'client',
+  },
+  {
+    id: 'markdown-to-image',
+    name: 'Markdown 转长图',
+    description: '将 Markdown 文稿排版为一张高清 PNG 长图。',
+    category: 'ai',
+    keywords: ['md转长图', 'markdown转图片', 'md2png', 'markdown-to-png', 'AI长图'],
+    icon: 'GalleryVertical',
+    componentPath: '@/components/tools/markdown-editor',
+    runtime: 'client',
+  },
+  {
+    id: 'markdown-to-pdf',
+    name: 'Markdown 转 PDF',
+    description: '将 Markdown 文稿排版为自动分页的 A4 PDF。',
+    category: 'ai',
+    keywords: ['md转pdf', 'md2pdf', 'AI转pdf'],
+    icon: 'FileImage',
+    componentPath: '@/components/tools/markdown-editor',
+    runtime: 'client',
+  },
+  {
+    id: 'mermaid-preview',
+    name: 'Mermaid 图表预览',
+    description: '实时预览流程图、时序图等 Mermaid 图表，导出 PNG。',
+    category: 'ai',
+    keywords: ['mermaid流程图', '时序图', '甘特图', 'diagram', 'flowchart', 'sequence'],
+    icon: 'Grid3X3',
+    componentPath: '@/components/tools/mermaid-preview',
+    runtime: 'client',
+  },
+  {
+    id: 'icon-organizer',
+    name: '图标批量整理',
+    description: '批量统一图标尺寸、留白和文件名，打包下载透明 PNG。',
+    category: 'ai',
+    keywords: ['图标整理', '批量图标', '整理图标', '图标重命名', '图标缩放', 'AI图标', 'icons', 'batch', 'resize'],
+    icon: 'Images',
+    componentPath: '@/components/tools/icon-organizer',
+    runtime: 'client',
+  },
   // --- 图片与媒体类 ----------------------------------------------------------
   {
     id: 'image-compressor',

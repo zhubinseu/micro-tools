@@ -17,7 +17,9 @@ interface ToolShellProps {
  * 所有工具共享此布局，工具组件只负责渲染交互 UI。
  */
 export function ToolShell({ tool, children }: ToolShellProps) {
-  const related = TOOL_REGISTRY.filter(t => t.id !== tool.id && t.category === tool.category);
+  const related = TOOL_REGISTRY.filter(t => t.id !== tool.id && (t.category === tool.category ||
+    [t.id, tool.id].sort().join('/') === 'icon-extractor/icon-organizer' ||
+    (t.id.startsWith('markdown-') && tool.id.startsWith('markdown-'))));
   const Icon = resolveIcon(tool.icon);
 
   return (

@@ -12,3 +12,9 @@ for (const dir of ['cmaps', 'standard_fonts', 'iccs', 'wasm', 'LICENSE']) {
 for (const name of ['pdf', 'pdf.worker']) {
   cpSync(join(source, 'legacy', 'build', name + '.min.mjs'), join(dest, name + '.js'));
 }
+
+// Self-host the diagram renderer. Only the isolated preview frame loads it.
+const mermaid = dirname(createRequire(import.meta.url).resolve('mermaid/package.json'));
+mkdirSync('public/mermaid', { recursive: true });
+cpSync(join(mermaid, 'dist/mermaid.min.js'), 'public/mermaid/mermaid.min.js');
+cpSync(join(mermaid, 'LICENSE'), 'public/mermaid/LICENSE');

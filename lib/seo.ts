@@ -71,6 +71,7 @@ const CATEGORY_TO_SCHEMA: Record<ToolCategory, string> = {
   encoder: 'DeveloperApplication',
   formatter: 'DeveloperApplication',
   generator: 'UtilitiesApplication',
+  ai: 'BusinessApplication',
   office: 'BusinessApplication',
   editor: 'BusinessApplication',
   media: 'MultimediaApplication',

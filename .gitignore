@@ -53,3 +53,4 @@ next-env.d.ts
 # Generated English static routes and tool modules
 /app/en/
 /generated/en/
+/public/mermaid/
