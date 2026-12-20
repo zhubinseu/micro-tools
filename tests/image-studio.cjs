@@ -218,7 +218,10 @@ const origin = 'http://127.0.0.1:4190';
     await click('1:1');
     assert.deepEqual((await inspect(await get('下载图片'))).size, [301, 301]);
     await page.getByLabel('缩放', { exact: true }).press('End');
+    // The zoom handler replaces the preview canvas on the next animation frame.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     const rect = await preview.boundingBox();
+    assert(rect, 'Crop preview should be visible after zoom');
     await page.mouse.move(rect.x + 20, rect.y + 20);
     await page.mouse.down();
     await page.mouse.move(rect.x + 40, rect.y + 35);

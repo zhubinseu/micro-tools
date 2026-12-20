@@ -74,9 +74,19 @@ function createMarked(): Marked {
  * 把 Markdown 渲染为安全的 HTML 字符串。
  * DOMPurify 消毒，保留标题 id、代码高亮 class、任务列表 checkbox。
  */
-export function renderMarkdown(src: string): string {
+export function renderMarkdown(src: string, localOnly = false): string {
   if (!src || !src.trim()) return '';
   const m = createMarked();
+  if (localOnly) {
+    m.use({ renderer: {
+      html: () => '',
+      image({ href }) {
+        if (!/^data:image\/(?:png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/i.test(href))
+          return '<span data-missing-image="true">[未嵌入图片]</span>';
+        return '<img alt="" src="' + href + '">';
+      },
+    } });
+  }
   const raw = m.parse(src, { async: false }) as string;
   return DOMPurify.sanitize(raw, {
     USE_PROFILES: { html: true },

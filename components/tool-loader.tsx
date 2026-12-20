@@ -49,7 +49,16 @@ const TextOffice = dynamic(() => import('@/components/tools/text-office'), {
   loading: ToolLoading, ssr: false,
 });
 
+const Manuscript = dynamic(() => import('@/components/tools/markdown-editor'), {
+  loading: ToolLoading, ssr: false,
+});
+
 const TOOL_COMPONENTS: Record<string, React.ComponentType> = {
+  'markdown-to-word': () => <Manuscript format="docx" />,
+  'markdown-to-image': () => <Manuscript format="png" />,
+  'markdown-to-pdf': () => <Manuscript format="pdf" />,
+  'icon-organizer': dynamic(() => import('@/components/tools/icon-organizer'), { loading: ToolLoading, ssr: false }),
+  'mermaid-preview': dynamic(() => import('@/components/tools/mermaid-preview'), { loading: ToolLoading, ssr: false }),
   'pdf-merge': () => <PdfOffice mode="pdf-merge" />,
   'pdf-split': () => <PdfOffice mode="pdf-split" />,
   'pdf-sort': () => <PdfOffice mode="pdf-sort" />,

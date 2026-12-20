@@ -56,10 +56,10 @@ export default function HomePage() {
       </section>
       <PersonalLinks />
       <div className="mt-6 divide-y rounded-2xl border bg-card px-4">
-        {(['media', 'office'] as const).map(key => (
-          <nav key={key} aria-label={key === 'media' ? '图片处理工具' : 'PDF 与办公工具'}
+        {(['media', 'office', 'ai'] as const).map(key => (
+          <nav key={key} aria-label={key === 'ai' ? 'AI 内容处理' : key === 'media' ? '图片处理工具' : 'PDF 与办公工具'}
             className="flex flex-wrap items-center gap-2 py-3 text-sm">
-            <h2 className="w-full font-semibold md:w-24">{key === 'media' ? '图片处理' : 'PDF 与办公'}</h2>
+            <h2 className="w-full font-semibold md:w-24">{key === 'ai' ? 'AI 内容处理' : key === 'media' ? '图片处理' : 'PDF 与办公'}</h2>
             {groups[key].map(tool => (
               <Link key={tool.id} href={`/tools/${tool.id}/`} className="rounded-lg bg-muted px-2.5 py-2 hover:bg-indigo-100 hover:text-indigo-800">
                 {tool.id === 'image-compressor' ? '压缩转换' : tool.name}
