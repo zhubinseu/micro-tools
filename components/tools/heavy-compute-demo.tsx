@@ -1,4 +1,5 @@
 'use client';
+import { action } from '@/hooks/use-tool-action';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, Play, RotateCcw, Activity, Zap, AlertCircle } from 'lucide-react';
@@ -59,6 +60,7 @@ export default function HeavyComputeDemo() {
 
   // 执行计算
   const handleRun = useCallback(async () => {
+    action('heavy-compute-demo', 'started');
     setResult(null);
     const payload: HeavyComputePayload = {
       task,
@@ -71,9 +73,11 @@ export default function HeavyComputeDemo() {
     };
     try {
       const res = await worker.run(payload);
+      action('heavy-compute-demo', 'completed');
       setResult(res);
       recordUse(tool.id, tool.name);
     } catch {
+      action('heavy-compute-demo', 'failed');
       // 错误已由 worker.error 暴露
     }
   }, [task, data, worker, recordUse, tool]);

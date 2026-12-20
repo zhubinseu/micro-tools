@@ -1,4 +1,4 @@
-import { presets, type Mode, type Settings } from '@/lib/image-studio';
+import { boundaries, presets, type Mode, type Settings } from '@/lib/image-studio';
 
 const input = 'mt-1.5 block h-9 w-full min-w-0 rounded-lg border bg-background px-2 font-normal';
 const hint = 'text-xs font-normal leading-5 text-muted-foreground';
@@ -77,11 +77,13 @@ export default function StudioControls({
   s,
   set,
   axes,
+  sourceSize,
 }: {
   mode: Mode;
   s: Settings;
   set: (patch: Partial<Settings>) => void;
   axes: boolean[];
+  sourceSize: number[];
 }) {
   const photo = mode === 'id-photo';
   const crop = mode === 'image-crop';
@@ -249,7 +251,8 @@ export default function StudioControls({
             />
           )}
           <p className={hint}>
-            一张图一页，透明部分填白。选择跟随原图时，每个像素对应 1 pt。点击文件名可逐页预览。
+            一张图一页，透明部分填白。选择跟随原图时，每个像素对应 1
+            pt。拖动文件或用箭头排序，点击文件名可逐页预览。
           </p>
         </>
       )}
@@ -270,6 +273,16 @@ export default function StudioControls({
             value={s.style}
             onChange={(style) => set({ style })}
           />
+          {s.style === '平铺' && (
+            <Slider
+              label="重复间距"
+              min={10}
+              max={300}
+              suffix="%"
+              value={s.spacing}
+              change={(spacing) => set({ spacing })}
+            />
+          )}
           {color('文字颜色')}
           <Slider
             label="字号占短边"
@@ -300,6 +313,37 @@ export default function StudioControls({
       {mode === 'image-split' && (
         <>
           {dimensions('rows', 'cols', ['行数', '列数'])}
+          <details className="rounded-lg border p-3">
+            <summary className="cursor-pointer">微调分割线</summary>
+            {(['cutsX', 'cutsY'] as const).map((key, axis) => {
+              const count = axis ? s.rows : s.cols;
+              const size = sourceSize[axis];
+              if (!Number.isInteger(count) || count < 2 || count > 10 || count > size) return null;
+              const lines = boundaries(count, size, s[key]);
+              return lines.slice(1, -1).map((n, i) => (
+                <div key={key + i} className="mt-3">
+                  <Slider
+                    label={(axis ? '横线 ' : '竖线 ') + (i + 1)}
+                    min={lines[i] + 1}
+                    max={lines[i + 2] - 1}
+                    value={n}
+                    suffix="px"
+                    change={(value) => {
+                      const next = lines.slice(1, -1);
+                      next[i] = value;
+                      set({ [key]: next });
+                    }}
+                  />
+                </div>
+              ));
+            })}
+            <button
+              className="mt-3 text-xs text-indigo-500"
+              onClick={() => set({ cutsX: [], cutsY: [] })}
+            >
+              恢复均分
+            </button>
+          </details>
           <div className="flex gap-2">
             {[2, 3, 4].map((n) => (
               <button

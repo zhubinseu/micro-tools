@@ -1,4 +1,5 @@
 'use client';
+import { useToolAction } from '@/hooks/use-tool-action';
 
 import { useState, useCallback } from 'react';
 import { ArrowRight, Copy, Check } from 'lucide-react';
@@ -34,6 +35,7 @@ export default function BaseConverter() {
   const [copied, setCopied] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  useToolAction('base-converter', Object.values(values).join(''),!!error);
   const updateFromBase = useCallback(
     (fromBase: number, value: string) => {
       setError(null);

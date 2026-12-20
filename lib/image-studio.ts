@@ -27,6 +27,9 @@ export const base = {
   ratio: '原图',
   vertical: true,
   gap: 0,
+  spacing: 100,
+  cutsX: [] as number[],
+  cutsY: [] as number[],
   color: '#ffffff',
   rows: 3,
   cols: 3,
@@ -74,6 +77,11 @@ export async function loadSource(file: File): Promise<Source> {
   }
 }
 
+export function boundaries(count: number, size: number, custom: number[]) {
+  return [0, ...Array.from({ length: count - 1 }, (_, i) =>
+    custom[i] ?? Math.round((i + 1) * size / count)), size];
+}
+
 export function layout(mode: Mode, sources: Source[], index: number, s: Settings) {
   const item = sources[index];
   let { w, h } = item;
@@ -104,16 +112,17 @@ export function layout(mode: Mode, sources: Source[], index: number, s: Settings
     const { rows, cols } = s;
     if (![rows, cols].every((n) => Number.isInteger(n) && n >= 1 && n <= 10) || rows > h || cols > w)
       throw new LocalizedError('行列数应为 1 到 10 的整数，且不能超过图片像素。');
+    const xs = boundaries(cols, w, s.cutsX);
+    const ys = boundaries(rows, h, s.cutsY);
     for (let r = 0; r < rows; r++)
       for (let c = 0; c < cols; c++) {
         // Shared boundaries keep every pixel exactly once, even for odd dimensions.
-        const x = Math.round((c * w) / cols),
-          y = Math.round((r * h) / rows);
+        const x = xs[c], y = ys[r];
         boxes.push({
           x,
           y,
-          w: Math.round(((c + 1) * w) / cols) - x,
-          h: Math.round(((r + 1) * h) / rows) - y,
+          w: xs[c + 1] - x,
+          h: ys[r + 1] - y,
         });
       }
   } else if (mode === 'image-to-pdf') {
@@ -217,8 +226,8 @@ function watermark(ctx: CanvasRenderingContext2D, w: number, h: number, s: Setti
     return;
   }
   const r = Math.hypot(w, h) / 2;
-  const dx = Math.max(measure * scale + font * 2, r / 24),
-    dy = Math.max(font * 3.7, r / 24);
+  const dx = Math.max(measure * scale + font * 2 * s.spacing / 100, r / 24),
+    dy = Math.max(font * (1 + 2.7 * s.spacing / 100), r / 24);
   for (let i = -Math.ceil(r / dy); i <= Math.ceil(r / dy); i++)
     for (let j = -Math.ceil(r / dx); j <= Math.ceil(r / dx); j++)
       ctx.fillText(text, (j + (i % 2) / 2) * dx, i * dy);

@@ -59,6 +59,8 @@ const TOOL_COMPONENTS: Record<string, React.ComponentType> = {
   'markdown-to-pdf': () => <Manuscript format="pdf" />,
   'icon-organizer': dynamic(() => import('@/components/tools/icon-organizer'), { loading: ToolLoading, ssr: false }),
   'mermaid-preview': dynamic(() => import('@/components/tools/mermaid-preview'), { loading: ToolLoading, ssr: false }),
+  'html-preview': dynamic(() => import('@/components/tools/html-preview'), { loading: ToolLoading, ssr: false }),
+  'excel-json': dynamic(() => import('@/components/tools/excel-json'), { loading: ToolLoading, ssr: false }),
   'pdf-merge': () => <PdfOffice mode="pdf-merge" />,
   'pdf-split': () => <PdfOffice mode="pdf-split" />,
   'pdf-a3-to-a4': () => <PdfOffice mode="pdf-a3-to-a4" />,
