@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, type ReactNode, type MouseEvent } from 'react';
-import { trackToolUsed } from '@/lib/analytics';
+import { track, trackToolUsed } from '@/lib/analytics';
 
 /**
  * 可埋点的 Link 包装组件
@@ -18,6 +18,7 @@ import { trackToolUsed } from '@/lib/analytics';
  */
 interface TrackableLinkProps {
   href: string;
+  source?: string;
   toolId: string;
   category: string;
   children: ReactNode;
@@ -26,6 +27,7 @@ interface TrackableLinkProps {
 
 export function TrackableLink({
   href,
+  source,
   toolId,
   category,
   children,
@@ -37,6 +39,7 @@ export function TrackableLink({
     (e: MouseEvent<HTMLAnchorElement>) => {
       // 发送埋点（fire-and-forget，不阻塞导航）
       trackToolUsed(toolId, category);
+      if (source) track('topic_tool_clicked', {category,label:toolId,source});
 
       // 如果是普通左键点击（无修饰键），用客户端导航更流畅
       // 如果带有修饰键（Ctrl/Cmd 点击新标签等），让浏览器原生处理
@@ -45,7 +48,7 @@ export function TrackableLink({
         router.push(href);
       }
     },
-    [toolId, category, href, router],
+    [toolId, category, href, router, source],
   );
 
   return (

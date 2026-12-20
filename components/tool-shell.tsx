@@ -1,3 +1,4 @@
+import { ToolHelp } from '@/components/seo-links';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 
@@ -25,7 +26,7 @@ export function ToolShell({ tool, children }: ToolShellProps) {
   return (
     <div className="container max-w-6xl py-10">
       <Link
-        href="/tools"
+        href="/tools/"
         className="mb-6 inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         <ChevronLeft className="mr-1 h-4 w-4" />
@@ -45,6 +46,7 @@ export function ToolShell({ tool, children }: ToolShellProps) {
       <Separator className="mb-8" />
 
       <div className="space-y-6">{children}</div>
+      <ToolHelp id={tool.id} />
       {tool.id === 'image-compressor' && (
         <section className="mt-8 space-y-2 text-sm leading-6">
           <h2 className="text-lg font-semibold">怎样把报名照片压到 200 KB 以内？</h2>
@@ -70,7 +72,7 @@ export function ToolShell({ tool, children }: ToolShellProps) {
       )}
       {related.length > 0 && (
         <nav aria-label="相关工具" className="mt-8 flex flex-wrap gap-4 border-t pt-5 text-sm">
-          <span className="text-muted-foreground">相关工具</span>
+          <h2 className="font-medium">相关工具</h2>
           {tool.id === 'image-to-pdf' && <Link href="/tools/pdf-to-image/" className="hover:underline">PDF 转图片</Link>}
           {related.map(t => <Link key={t.id} className="hover:underline" href={`/tools/${t.id}/`}>{t.name}</Link>)}
         </nav>

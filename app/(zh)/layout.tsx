@@ -12,9 +12,16 @@ import { absoluteUrl, buildWebSiteJsonLd, toJsonLdScript, SITE_URL, SITE_NAME, S
 // 符合 Micro-Tools 的"本地优先、无外部依赖"理念
 
 export const metadata: Metadata = {
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION,
+    other: {
+      ...(process.env.BING_SITE_VERIFICATION ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION } : {}),
+      ...(process.env.BAIDU_SITE_VERIFICATION ? { 'baidu-site-verification': process.env.BAIDU_SITE_VERIFICATION } : {}),
+    },
+  },
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Bayaba 工具箱 | 图片处理、PDF 办公与开发工具',
+    default: 'Bayaba 工具箱 | 免费图片压缩、PDF 处理与 AI 文稿转换',
     template: '%s | Bayaba 工具箱',
   },
   description: SITE_DESCRIPTION,
@@ -23,7 +30,7 @@ export const metadata: Metadata = {
   creator: SITE_NAME,
   publisher: SITE_NAME,
   openGraph: {
-    title: 'Bayaba 工具箱 | 图片处理、PDF 办公与开发工具',
+    title: 'Bayaba 工具箱 | 免费图片压缩、PDF 处理与 AI 文稿转换',
     description: SITE_DESCRIPTION,
     type: 'website',
     locale: 'zh_CN',
@@ -32,7 +39,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary',
-    title: 'Bayaba 工具箱 | 图片处理、PDF 办公与开发工具',
+    title: 'Bayaba 工具箱 | 免费图片压缩、PDF 处理与 AI 文稿转换',
     description: SITE_DESCRIPTION,
   },
   robots: {
