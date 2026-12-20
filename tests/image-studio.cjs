@@ -8,7 +8,7 @@ const origin = 'http://127.0.0.1:4190';
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   try {
-    const page = await browser.newPage({ viewport: { width: 1366, height: 980 } });
+    const page = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1366, height: 980 } });
     const errors = [],
       requests = [];
     page.setDefaultTimeout(6500);

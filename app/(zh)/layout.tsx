@@ -1,3 +1,5 @@
+import { entryScript } from '@/i18n/language';
+import { english } from '@/lib/locale';
 import { VisitAnalytics } from '@/components/visit-analytics';
 import { pageLinks } from '@/i18n/urls';
 import type { Metadata } from 'next';
@@ -68,6 +70,7 @@ export default function RootLayout({
   return (
     <html lang="zh-CN" suppressHydrationWarning>
       <head>
+        {!english && <script dangerouslySetInnerHTML={{ __html: entryScript }} />}
         {/* 站点级结构化数据：WebSite schema */}
         <script
           type="application/ld+json"

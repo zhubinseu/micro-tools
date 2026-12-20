@@ -7,7 +7,7 @@ const { Workbook } = require('exceljs');
 const origin = 'http://127.0.0.1:' + (process.env.PORT || 4190);
 async function test() {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-  const p = await browser.newPage();
+  const p = await browser.newPage({ locale: 'zh-CN' });
   p.setDefaultTimeout(12000);
   const errors = [];
   p.on('pageerror', (e) => errors.push(e.message));

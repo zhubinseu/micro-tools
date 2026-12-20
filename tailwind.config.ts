@@ -4,6 +4,7 @@ const config: Config = {
   darkMode: ['class'],
   content: [
     './app/**/*.{ts,tsx}',
+    './i18n/**/*.{ts,tsx}',
     './components/**/*.{ts,tsx}',
     './lib/**/*.{ts,tsx}',
     './tools/**/*.{ts,tsx}',
