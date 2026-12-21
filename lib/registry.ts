@@ -488,6 +488,16 @@ export const TOOL_REGISTRY: ToolMeta[] = [
     runtime: 'client',
   },
   {
+    id: 'image-to-text',
+    name: '图片转文字 OCR',
+    description: '本地提取中英文图片、长截图和照片中的文字，支持粘贴、校对和下载 TXT。',
+    category: 'media',
+    keywords: ['ocr','识别文字','图片识别','文字识别','拍照识字','截图转文字','图转文','长截图','提取文字','照片转文字','image to text','screenshot to text','chinese ocr','tupianzhuanwenzi'],
+    icon: 'ScanText',
+    componentPath: '@/components/tools/image-to-text',
+    runtime: 'client',
+  },
+  {
     id: 'background-remover',
     name: '图片背景移除',
     description: '一键识别主体，取色去底，画笔修边，导出透明或纯色背景 PNG。',

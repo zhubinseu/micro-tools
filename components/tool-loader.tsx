@@ -67,6 +67,7 @@ const TOOL_COMPONENTS: Record<string, React.ComponentType> = {
   'mermaid-preview': dynamic(() => import('@/components/tools/mermaid-preview'), { loading: ToolLoading, ssr: false }),
   'html-preview': dynamic(() => import('@/components/tools/html-preview'), { loading: ToolLoading, ssr: false }),
   'excel-json': dynamic(() => import('@/components/tools/excel-json'), { loading: ToolLoading, ssr: false }),
+  'image-to-text': dynamic(() => import('@/components/tools/image-to-text'), { loading: ToolLoading, ssr: false }),
   'background-remover': dynamic(() => import('@/components/tools/background-remover'), { loading: ToolLoading, ssr: false }),
   'pdf-editor': dynamic(() => import('@/components/tools/pdf-editor'), { loading: ToolLoading, ssr: false }),
   'pdf-merge': () => <PdfOffice mode="pdf-merge" />,
