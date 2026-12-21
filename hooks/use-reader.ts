@@ -2,7 +2,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { track } from '@/lib/analytics';
 
-export function event(stage: string, format: string) {
+export function event(stage: string, format: string, embedded = false) {
+  if (embedded) {
+    track('ocr_speech_' + stage, { label: 'image-to-text', category: 'media', result_type: format });
+    return;
+  }
   track('tool_' + stage, { label: 'text-to-speech', category: 'ai', result_type: format });
 }
 function split(text: string) {
@@ -24,7 +28,13 @@ function split(text: string) {
   }
   return chunks;
 }
-export function useReader(text: string, language: string, rate: number, sample: boolean) {
+export function useReader(
+  text: string,
+  language: string,
+  rate: number,
+  sample: boolean,
+  embedded = false,
+) {
   const chunks = useMemo(() => split(text), [text]);
   const [voices, list] = useState<SpeechSynthesisVoice[]>([]);
   const [voiceId, select] = useState('');
@@ -84,13 +94,13 @@ export function useReader(text: string, language: string, rate: number, sample: 
     u.volume = s.volume;
     const format = trial || sample ? 'sample' : 'browser';
     u.onstart = () => {
-      if (serial.current === token) event('completed', format);
+      if (serial.current === token) event('completed', format, embedded);
     };
     u.onerror = () => {
       if (serial.current === token) {
         set('idle');
         warn(true);
-        event('failed', format);
+        event('failed', format, embedded);
       }
     };
     u.onend = () => {
@@ -113,7 +123,7 @@ export function useReader(text: string, language: string, rate: number, sample: 
     stop();
     if (!supported || (!chunks[i] && !trial)) return;
     player.resume();
-    event('started', trial || sample ? 'sample' : 'browser');
+    event('started', trial || sample ? 'sample' : 'browser', embedded);
     say(i, serial.current, trial);
   }
   function toggle() {

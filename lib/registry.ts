@@ -329,9 +329,9 @@ export const TOOL_REGISTRY: ToolMeta[] = [
   {
     id: 'text-to-speech',
     name: '文字转语音',
-    description: '粘贴文字、输入网页链接或导入 HTML，分段朗读文章，按需生成 MP3。',
+    description: '朗读文字、网页、文件或图片中的文字，按需生成 MP3。',
     category: 'ai',
-    keywords: ['朗读', '网页朗读', '文字转音频', '语音合成', '听文章', 'tts', 'read aloud', 'url to audio', 'mp3', 'text to speech'],
+    keywords: ['图片朗读', 'image to speech', '朗读', '网页朗读', '文字转音频', '语音合成', '听文章', 'tts', 'read aloud', 'url to audio', 'mp3', 'text to speech'],
     icon: 'Type',
     componentPath: '@/components/tools/text-to-speech',
     runtime: 'edge',
@@ -490,11 +490,11 @@ export const TOOL_REGISTRY: ToolMeta[] = [
   {
     id: 'image-to-text',
     name: '图片转文字 OCR',
-    description: '本地提取中英文图片、长截图和照片中的文字，支持粘贴、校对和下载 TXT。',
+    description: '本地识别中英文截图和照片，校对后可朗读、转 MP3 或下载 TXT。',
     category: 'media',
-    keywords: ['ocr','识别文字','图片识别','文字识别','拍照识字','截图转文字','图转文','长截图','提取文字','照片转文字','image to text','screenshot to text','chinese ocr','tupianzhuanwenzi'],
+    keywords: ['ocr', '图片转音频', '图片转mp3', 'image to mp3','识别文字','图片识别','文字识别','拍照识字','截图转文字','图转文','长截图','提取文字','照片转文字','image to text','screenshot to text','chinese ocr','tupianzhuanwenzi'],
     icon: 'ScanText',
-    componentPath: '@/components/tools/image-to-text',
+    componentPath: '@/components/tools/image-reader',
     runtime: 'client',
   },
   {

@@ -1,5 +1,5 @@
 'use client';
-import { useState, useRef, useEffect, type PointerEvent } from 'react';
+import { useState, useRef, useEffect, type PointerEvent, type ReactNode } from 'react';
 import {
   Camera,
   Upload,
@@ -22,10 +22,16 @@ import { panel, row, note } from './edit-controls';
 
 const empty = { raw: '', smart: '' };
 const icon = 'h-4 w-4 shrink-0';
-function log(event: string, value?: number) {
-  track(event, { label: 'image-to-text', category: 'media', result_type: 'text', value });
-}
-export default function ImageText() {
+type Options = { onImport?: (text: string) => void; speech?: (text: string) => ReactNode };
+export default function ImageText({ onImport, speech }: Options) {
+  function log(event: string, value?: number) {
+    if (onImport) {
+      track('reader_' + event, { label: 'text-to-speech', category: 'ai', result_type: 'ocr', value });
+      return;
+    }
+    track(event, { label: 'image-to-text', category: 'media', result_type: 'text', value });
+  }
+
   const [current, setPage] = useState<Page>();
   const [zoom, setZoom] = useState(100),
     [crop, setCrop] = useState(false),
@@ -137,6 +143,12 @@ export default function ImageText() {
         log('ocr_empty');
         return;
       }
+      if (c.signal.aborted) return;
+      if (onImport) {
+        log('tool_completed', Math.round(performance.now() - begin));
+        onImport(output.raw);
+        return;
+      }
       setResults(output);
       setMode('raw');
       say('识别完成，请核对数字和标点。');
@@ -237,11 +249,11 @@ export default function ImageText() {
         )}
         <p className={row + ' text-muted-foreground'}>
           <ShieldCheck className={icon} />
-          本机识别，图片和文字不上传
+          图片识别在本机完成，原图不上传
         </p>
       </div>
       {current && (
-        <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+        <div className={onImport ? 'min-w-0' : 'grid min-w-0 gap-4 lg:grid-cols-2'}>
           <section className={panel}>
             <div className={row}>
               <h2 className="mr-auto font-semibold">图片预览</h2>
@@ -365,56 +377,59 @@ export default function ImageText() {
                 : '首次识别会下载引擎和模型，长图将自动分段处理。'}
             </p>
           </section>
-          <section className={panel + ' flex flex-col'}>
-            <div className={row}>
-              <h2 className="mr-auto font-semibold">识别结果</h2>
-              {(['raw', 'smart'] as const).map((k) => (
+          {!onImport && (
+            <section className={panel + ' flex flex-col'}>
+              <div className={row}>
+                <h2 className="mr-auto font-semibold">识别结果</h2>
+                {(['raw', 'smart'] as const).map((k) => (
+                  <Button
+                    key={k}
+                    size="sm"
+                    aria-pressed={mode === k}
+                    disabled={busy}
+                    variant={mode === k ? 'secondary' : 'ghost'}
+                    onClick={() => setMode(k)}
+                  >
+                    {k === 'raw' ? '原始文本' : '智能排版'}
+                  </Button>
+                ))}
+              </div>
+              <textarea
+                ref={editor}
+                className="min-h-[260px] w-full flex-1 resize-y rounded-lg border bg-background p-3 leading-7"
+                aria-label="识别文字"
+                placeholder="识别后可在这里校对和编辑文字"
+                disabled={!done || busy}
+                value={text}
+                onChange={(e) => setResults({ ...results, [mode]: e.target.value })}
+              />
+              <div className={row}>
+                <span className="mr-auto text-muted-foreground">
+                  {Array.from(text).length} {'字符'}
+                </span>
                 <Button
-                  key={k}
                   size="sm"
-                  aria-pressed={mode === k}
-                  disabled={busy}
-                  variant={mode === k ? 'secondary' : 'ghost'}
-                  onClick={() => setMode(k)}
+                  variant="outline"
+                  disabled={!text || busy}
+                  onClick={() => {
+                    downloadBlob(
+                      new Blob(['\ufeff', text], { type: 'text/plain;charset=utf-8' }),
+                      'bayaba-ocr.txt',
+                    );
+                    log('ocr_download');
+                  }}
                 >
-                  {k === 'raw' ? '原始文本' : '智能排版'}
+                  <Download className={icon} />
+                  下载 TXT
                 </Button>
-              ))}
-            </div>
-            <textarea
-              ref={editor}
-              className="min-h-[260px] w-full flex-1 resize-y rounded-lg border bg-background p-3 leading-7"
-              aria-label="识别文字"
-              placeholder="识别后可在这里校对和编辑文字"
-              disabled={!done || busy}
-              value={text}
-              onChange={(e) => setResults({ ...results, [mode]: e.target.value })}
-            />
-            <div className={row}>
-              <span className="mr-auto text-muted-foreground">
-                {Array.from(text).length} {'字符'}
-              </span>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!text || busy}
-                onClick={() => {
-                  downloadBlob(
-                    new Blob(['\ufeff', text], { type: 'text/plain;charset=utf-8' }),
-                    'bayaba-ocr.txt',
-                  );
-                  log('ocr_download');
-                }}
-              >
-                <Download className={icon} />
-                下载 TXT
-              </Button>
-              <Button size="sm" disabled={!text || busy} onClick={copy}>
-                <Copy className={icon} />
-                复制文字
-              </Button>
-            </div>
-          </section>
+                <Button size="sm" disabled={!text || busy} onClick={copy}>
+                  <Copy className={icon} />
+                  复制文字
+                </Button>
+              </div>
+              {!busy && done && speech?.(text)}
+            </section>
+          )}
         </div>
       )}
       <p role="status" className="text-sm font-medium">

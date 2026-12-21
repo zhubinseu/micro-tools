@@ -1934,5 +1934,15 @@
   "按需旋转或裁剪，再点击开始识别。": "Rotate or crop if needed, then select Extract text.",
   "对照原图核对数字，选择排版后复制或下载文字。": "Check numbers against the original, pick a layout, then copy or download.",
   "图片会被上传吗？长截图能识别吗？": "Are images uploaded? Can I read long screenshots?",
-  "识别在本机完成，首次下载模型后会尝试缓存。长图会自动分块，单图限 1600 万像素，最长边 16384 像素。识别不完整时可裁剪后重试。": "Recognition runs on your device and models are cached when possible. Tall images are split automatically. Limit 16 megapixels and 16,384 pixels per side. Crop and retry if text is missing."
+  "识别在本机完成，首次下载模型后会尝试缓存。长图会自动分块，单图限 1600 万像素，最长边 16384 像素。识别不完整时可裁剪后重试。": "Recognition runs on your device and models are cached when possible. Tall images are split automatically. Limit 16 megapixels and 16,384 pixels per side. Crop and retry if text is missing.",
+  "图片朗读": "Read an image",
+  "朗读": "Read aloud",
+  "转 MP3": "Convert to MP3",
+  "朗读设置": "Voice settings",
+  "图片识别在本机完成，原图不上传": "OCR runs on your device. The image stays local.",
+  "识别成功后将替换朗读正文。核对文字后，点击播放。": "Successful recognition replaces the current text. Review it, then press Play.",
+  "朗读文字、网页、文件或图片中的文字，按需生成 MP3。": "Read text, articles, files and images aloud or generate MP3 audio.",
+  "本地识别中英文截图和照片，校对后可朗读、转 MP3 或下载 TXT。": "Read Chinese and English images locally, edit the text, listen or export MP3 and TXT.",
+  "输入正文或网页链接，也可导入文件，或选择图片朗读并识别截图。": "Enter text or a web address, import a file or choose Read an image to scan a screenshot.",
+  "核对文字后可复制、下载、朗读，或选择转 MP3 并确认生成。": "Review the text, copy, download or listen to it, or choose Convert to MP3 and confirm generation."
 }
