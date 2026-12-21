@@ -41,6 +41,13 @@ export const toolContent: Partial<Record<string, ToolContent>> = {
     question: '能直接用于核算费用吗？',
     answer: '仅按所选编码统计原文，实际用量还受模型、消息包装和输出影响。',
   },
+  'image-to-text': {
+    title: '图片转文字 OCR · 在线识别中英文截图和照片',
+    description: '在浏览器本地识别截图和纸质文档照片。支持长图分段识别、文字编辑和 TXT 下载。',
+    steps: ['选择照片，拖入图片，或粘贴剪贴板里的截图。','按需旋转或裁剪，再点击开始识别。','对照原图核对数字，选择排版后复制或下载文字。'],
+    question: '图片会被上传吗？长截图能识别吗？',
+    answer: '识别在本机完成，首次下载模型后会尝试缓存。长图会自动分块，单图限 1600 万像素，最长边 16384 像素。识别不完整时可裁剪后重试。',
+  },
   'background-remover': {
     title: '在线抠图与透明背景 PNG 制作',
     description: '一键识别主体，取色去底，画笔修边，导出透明或纯色背景 PNG。',

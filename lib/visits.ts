@@ -144,7 +144,7 @@ export function listen(send: Send) {
     if (id !== toolFromPath() || !lastAction || Date.now() - lastAction >= idle || sample) return;
     if (
       stage === 'tool_started' &&
-      (category === 'quiz' || id === 'physics-configurator' || id === 'heavy-compute-demo') &&
+      (category === 'quiz' || (id === 'image-to-text' && input !== id) || id === 'physics-configurator' || id === 'heavy-compute-demo') &&
       !document.hidden
     ) {
       input = id;

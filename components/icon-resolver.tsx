@@ -33,6 +33,7 @@ import {
   FileMinus,
   Columns2,
   ListChecks,
+  ScanText,
   Eraser,
   type LucideIcon,
 } from 'lucide-react';
@@ -64,6 +65,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
   FileMinus,
   Columns2,
   ListChecks,
+  ScanText,
   Eraser,
 };
 
