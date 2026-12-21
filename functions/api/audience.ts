@@ -23,7 +23,8 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
     if (request.method === 'POST') {
       if (
         request.headers.get('Origin') !== url.origin ||
-        (request.headers.has('Sec-Fetch-Site') && request.headers.get('Sec-Fetch-Site') !== 'same-origin') ||
+        (request.headers.has('Sec-Fetch-Site') &&
+          request.headers.get('Sec-Fetch-Site') !== 'same-origin') ||
         request.headers.get('DNT') === '1' ||
         request.headers.get('Sec-GPC') === '1'
       )
@@ -109,7 +110,15 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
         today,
       ),
     ]);
+    const extractions = await query(
+      'SELECT mode,outcome,sum(n) n FROM reader_extractions WHERE day>=? GROUP BY mode,outcome',
+      start,
+    )
+      .all()
+      .then((v) => v.results)
+      .catch(() => []);
     return reply(200, {
+      extractions,
       now,
       today,
       span,

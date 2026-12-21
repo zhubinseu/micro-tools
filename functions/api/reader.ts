@@ -1,5 +1,5 @@
 import ipaddr from 'ipaddr.js';
-import { extractArticle } from '../../lib/reader-article';
+import { extractArticle, decodeArticle, type ExtractionMode } from '../../lib/reader-article';
 import { cloudVoices, cloudLimit, dailyLimit, monthlyLimit } from '../../lib/reader-voices';
 
 interface Env {
@@ -17,7 +17,7 @@ const reply = (status: number, error: string) => Response.json({ error }, { stat
 const encoder = new TextEncoder();
 
 async function bytes(body: Request | Response, max: number) {
-  if (!body.body || Number(body.headers.get('Content-Length')) > max) throw Error();
+  if (!body.body || Number(body.headers.get('Content-Length')) > max) throw Error('large');
   const reader = body.body.getReader(),
     chunks: Uint8Array[] = [];
   let total = 0;
@@ -27,7 +27,7 @@ async function bytes(body: Request | Response, max: number) {
     total += value.length;
     if (total > max) {
       void reader.cancel();
-      throw Error();
+      throw Error('large');
     }
     chunks.push(value);
   }
@@ -53,7 +53,7 @@ async function validate(url: URL, signal: AbortSignal) {
     !/^(?:[a-z0-9-]{1,63}\.)+[a-z]{2,63}$/.test(host) ||
     /(?:^|\.)(?:localhost|local|internal|home|lan|test|invalid|onion)$/.test(host)
   )
-    throw Error();
+    throw Error('invalid');
   const answers = await Promise.all(
     ['A', 'AAAA'].map(async (type) => {
       const r = await fetch('https://cloudflare-dns.com/dns-query?name=' + host + '&type=' + type, {
@@ -68,15 +68,20 @@ async function validate(url: URL, signal: AbortSignal) {
     }),
   );
   const ips = answers.flat();
-  if (!ips.length || ips.some((a) => ipaddr.parse(a.data).range() !== 'unicast')) throw Error();
+  if (!ips.length || ips.some((a) => ipaddr.parse(a.data).range() !== 'unicast')) throw Error('invalid');
 }
 
-async function article(address: string) {
+async function article(address: string, mode: ExtractionMode) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
+  const timer = setTimeout(() => controller.abort(), 18000);
   try {
-    let url = new URL(address);
-    for (let hop = 0; hop <= 3; hop++) {
+    let url: URL;
+    try {
+      url = new URL(address);
+    } catch {
+      throw Error('invalid');
+    }
+    for (let hop = 0; hop <= 5; hop++) {
       url.hash = '';
       await validate(url, controller.signal);
       const page = await fetch(url.href, {
@@ -90,13 +95,15 @@ async function article(address: string) {
         continue;
       }
       const mime = page.headers.get('Content-Type') || '';
-      if (!page.ok || !/^(text\/html|application\/xhtml\+xml)(;|$)/i.test(mime)) throw Error();
-      const body = await bytes(page, 1500000);
-      const charset = mime.match(/charset=["']?([\w-]+)/i)?.[1] || 'utf-8';
-      const result = extractArticle(new TextDecoder(charset).decode(body));
-      return Response.json(result, { headers });
+      if ([401, 403, 429, 451].includes(page.status)) throw Error('restricted');
+      if (!page.ok) throw Error('network');
+      if (!/^(text\/html|application\/xhtml\+xml)\s*(;|$)/i.test(mime.trim())) throw Error('format');
+      return extractArticle(decodeArticle(await bytes(page, 3000000), mime), mode);
     }
-    throw Error();
+    throw Error('redirects');
+  } catch (e) {
+    if (controller.signal.aborted) throw Error('timeout');
+    throw e;
   } finally {
     clearTimeout(timer);
   }
@@ -213,7 +220,23 @@ async function synthesize(text: string, voice: string, rate: number, env: Env) {
   }
 }
 
-export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
+async function record(db: D1Database, mode: ExtractionMode, outcome: string) {
+  const day = Math.floor((Date.now() / 1000 + 28800) / 86400);
+  await db.batch([
+    db.prepare(
+      'CREATE TABLE IF NOT EXISTS reader_extractions(day INTEGER,mode TEXT,outcome TEXT,n INTEGER NOT NULL,PRIMARY KEY(day,mode,outcome))',
+    ),
+    db
+      .prepare(
+        'INSERT INTO reader_extractions VALUES (?,?,?,1) ON CONFLICT(day,mode,outcome) DO UPDATE SET n=n+1',
+      )
+      .bind(day, mode, outcome),
+    db.prepare('DELETE FROM reader_extractions WHERE day<?').bind(day - 89),
+  ]);
+}
+
+export const onRequest: PagesFunction<Env> = async (context) => {
+  const { request, env } = context;
   const origin = new URL(request.url).origin;
   const limit = Number(env.READER_MONTHLY_LIMIT || monthlyLimit);
   const enabled = !!(
@@ -239,11 +262,41 @@ export const onRequest: PagesFunction<Env> = async ({ request, env }) => {
     return reply(400, 'input');
   }
   if (input?.kind === 'article' && typeof input.url === 'string') {
+    const mode = input.mode ?? 'auto';
+    if (!['auto', 'standard', 'full'].includes(mode)) return reply(400, 'input');
+    let response: Response, outcome: string;
     try {
-      return await article(input.url);
-    } catch {
-      return reply(422, 'article');
+      const result = await article(input.url, mode);
+      outcome = result.score >= 80 ? 'high' : result.score >= 60 ? 'medium' : 'low';
+      response = Response.json(result, { headers });
+    } catch (e) {
+      const code = e instanceof Error ? e.message : '';
+      outcome = [
+        'invalid',
+        'encoding',
+        'dynamic',
+        'restricted',
+        'timeout',
+        'large',
+        'format',
+        'empty',
+        'redirects',
+      ].includes(code)
+        ? code
+        : 'network';
+      response = reply(422, outcome);
     }
+    if (
+      input.metrics === true &&
+      env.AUDIENCE_DB &&
+      request.headers.get('DNT') !== '1' &&
+      request.headers.get('Sec-GPC') !== '1'
+    ) {
+      const saved = record(env.AUDIENCE_DB, mode, outcome).catch(() => {});
+      if (context.waitUntil) context.waitUntil(saved);
+      else await saved;
+    }
+    return response;
   }
   if (input?.kind !== 'speech') return reply(400, 'input');
   if (!enabled) return reply(503, 'disabled');

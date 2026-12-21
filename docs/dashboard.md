@@ -31,3 +31,9 @@ npx wrangler d1 execute bayaba --env production --remote --file=migrations/0001_
 ## 本地验收
 
 完成 `npm run build` 后执行 `node tests/dashboard.cjs`。依赖仓库 Wrangler 附带的 Miniflare 与 esbuild，以及原测试使用的 Playwright 和 Chromium。支持由 CHROMIUM_PATH 指定本地浏览器。该测试使用临时 D1 和随机测试密钥，验证读写、无权访问、重复上报、真实工具输入、按日留存、CSV 与移动端。另运行 `npx wrangler pages functions build` 检查 Pages Functions 编译。
+
+## 网页朗读提取
+
+沿用现有看板权限、北京时间和所选周期。正式站浏览器沿用访问统计的退出设置和 DNT、GPC 判断。启用统计的链接请求进入提取流程后，每次计一次，重新提取另计。本地文件、粘贴、前端拦截和服务限流不计入。成功率为返回非空正文的次数除以参与统计的提取次数。低分也计入成功，请结合低分数和失败原因判断效果。此处统计请求次数，无法衡量独立访客数或正文准确率。
+
+首次计数自动在 AUDIENCE_DB 建立 reader_extractions，按日、模式和结果（高、中、低分或错误类别）累加。仅保存这三个维度与计数，不保存网址、正文、文件名、IP 或访客标识。写入时清理 90 天窗口以外的数据。没有绑定或写入异常时仍可正常提取，表尚未创建时看板显示暂无数据。
