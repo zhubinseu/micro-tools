@@ -53,7 +53,9 @@ export function useReader(
     voices.find((v) => v.lang.toLowerCase().startsWith(language.slice(0, 2)));
   const settings = useRef({ voice, volume, rate, gap });
   settings.current = { voice, volume, rate, gap };
-  const next = useRef<number | null>(null);
+  const active = useRef<SpeechSynthesisUtterance | null>(null);
+  const pending = useRef<(() => void) | null>(null);
+  const [trialPlaying, audition] = useState(false);
   const paused = useRef(false);
   useEffect(() => {
     if (!player) return;
@@ -63,7 +65,12 @@ export function useReader(
     const cancel = () => {
       serial.current++;
       clearTimeout(timer.current);
+      active.current = null;
+      pending.current = null;
+      paused.current = false;
       player.cancel();
+      set('idle');
+      audition(false);
     };
     window.addEventListener('pagehide', cancel);
     return () => {
@@ -75,15 +82,18 @@ export function useReader(
   function stop() {
     serial.current++;
     clearTimeout(timer.current);
+    active.current = null;
+    pending.current = null;
+    audition(false);
     player?.cancel();
     paused.current = false;
-    next.current = null;
+
     set('idle');
     warn(false);
   }
-  function say(i: number, token: number, trial = false) {
+  function say(i: number, token: number, trial = false, retry = false) {
     if (serial.current !== token) return;
-    next.current = null;
+
     const s = settings.current;
     const u = new SpeechSynthesisUtterance(
       trial ? (language === 'zh-CN' ? '欢迎使用朗读助手。' : 'Welcome to Bayaba Reader.') : chunks[i],
@@ -93,31 +103,72 @@ export function useReader(
     u.rate = s.rate;
     u.volume = s.volume;
     const format = trial || sample ? 'sample' : 'browser';
-    u.onstart = () => {
-      if (serial.current === token) event('completed', format, embedded);
-    };
-    u.onerror = () => {
-      if (serial.current === token) {
-        set('idle');
-        warn(true);
-        event('failed', format, embedded);
-      }
-    };
-    u.onend = () => {
-      if (serial.current !== token) return;
-      if (trial || i + 1 >= chunks.length) {
-        set('idle');
-        if (!trial) seek(0);
+    // Hold a strong reference and ignore duplicate or late events.
+    active.current = u;
+    const current = () => serial.current === token && active.current === u;
+    let started = false,
+      idleSince = 0;
+    function advance() {
+      if (serial.current !== token || paused.current) return;
+      const run = pending.current;
+      pending.current = null;
+      run?.();
+    }
+    function finish(failed = false, transient = false) {
+      if (!current()) return;
+      clearTimeout(timer.current);
+      active.current = null;
+      if (failed && transient && !retry && !trial) {
+        pending.current = () => say(i, token, false, true);
+        timer.current = setTimeout(advance, 400);
         return;
       }
-      next.current = i + 1;
-      timer.current = setTimeout(() => {
-        if (!paused.current && serial.current === token) say(i + 1, token);
-      }, settings.current.gap);
+      if (failed || trial || i + 1 >= chunks.length) {
+        set('idle');
+        audition(false);
+        if (failed) {
+          warn(true);
+          event('failed', format, embedded);
+        } else if (!trial) seek(0);
+        return;
+      }
+      pending.current = () => say(i + 1, token);
+      timer.current = setTimeout(advance, settings.current.gap);
+    }
+    // Some devices omit end. Advance only after playback followed by
+    // sustained idle. Never estimate speech duration from text length.
+    function check() {
+      if (!current()) return;
+      if (paused.current || player.paused || player.speaking || player.pending) {
+        if (player.speaking) started = true;
+        idleSince = 0;
+      } else if (player.speaking === false) {
+        const now = performance.now();
+        if (!idleSince) idleSince = now;
+        if (now - idleSince >= (started ? 750 : 5000)) {
+          finish(!started, !started);
+          return;
+        }
+      }
+      timer.current = setTimeout(check, 250);
+    }
+    u.onstart = () => {
+      if (!current()) return;
+      started = true;
+      idleSince = 0;
+      event('completed', format, embedded);
     };
+    u.onend = () => finish();
+    u.onerror = (e) => finish(true, ['network', 'synthesis-failed', 'audio-busy'].includes(e?.error));
     if (!trial) seek(i);
+    audition(trial);
     set('playing');
-    player.speak(u);
+    timer.current = setTimeout(check, 250);
+    try {
+      player.speak(u);
+    } catch {
+      finish(true);
+    }
   }
   function play(i: number, trial = false) {
     stop();
@@ -127,23 +178,25 @@ export function useReader(
     say(i, serial.current, trial);
   }
   function toggle() {
-    if (state === 'idle') return play(index);
+    if (state === 'idle' || trialPlaying) return play(index);
     if (state === 'playing') {
       paused.current = true;
       player.pause();
       set('paused');
     } else {
       paused.current = false;
-      player.resume();
-      set('playing');
-      if (next.current !== null) {
+      const run = pending.current;
+      if (run) {
         clearTimeout(timer.current);
-        say(next.current, serial.current);
+        pending.current = null;
       }
+      set('playing');
+      player.resume();
+      run?.();
     }
   }
   function move(i: number) {
-    if (state === 'playing') play(i);
+    if (state === 'playing' && !trialPlaying) play(i);
     else {
       stop();
       seek(i);
@@ -160,7 +213,8 @@ export function useReader(
     gap,
     setGap,
     index,
-    state,
+    state: trialPlaying ? ('idle' as const) : state,
+    trialPlaying,
     error,
     supported,
     play,

@@ -1944,5 +1944,12 @@
   "朗读文字、网页、文件或图片中的文字，按需生成 MP3。": "Read text, articles, files and images aloud or generate MP3 audio.",
   "本地识别中英文截图和照片，校对后可朗读、转 MP3 或下载 TXT。": "Read Chinese and English images locally, edit the text, listen or export MP3 and TXT.",
   "输入正文或网页链接，也可导入文件，或选择图片朗读并识别截图。": "Enter text or a web address, import a file or choose Read an image to scan a screenshot.",
-  "核对文字后可复制、下载、朗读，或选择转 MP3 并确认生成。": "Review the text, copy, download or listen to it, or choose Convert to MP3 and confirm generation."
+  "核对文字后可复制、下载、朗读，或选择转 MP3 并确认生成。": "Review the text, copy, download or listen to it, or choose Convert to MP3 and confirm generation.",
+  "朗读全文": "Read full text",
+  "从头朗读": "Restart from beginning",
+  "从此处读到结尾": "Read from here",
+  "全文进度": "Reading progress",
+  "停止试听": "Stop preview",
+  "识别成功后将替换朗读正文。核对文字后，点击朗读全文。": "Successful recognition replaces the current text. Review it, then select Read full text.",
+  "点击朗读全文可连续读到最后一段。点击任一段可从该段接着读。": "Select Read full text to play through the last paragraph. Select a paragraph to start there."
 }

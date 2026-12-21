@@ -229,6 +229,32 @@ export default function Reader({ ocrText }: { ocrText?: string }) {
     view(true);
     reader.toggle();
   };
+  const playbackLabel =
+    reader.state === 'playing'
+      ? '暂停'
+      : reader.state === 'paused'
+        ? '继续'
+        : index
+          ? '从此处读到结尾'
+          : '朗读全文';
+  const restart = !cloud && chunks.length > 1 && (index > 0 || reader.state !== 'idle') && (
+    <Button
+      variant="outline"
+      size="sm"
+      disabled={busy || !reader.supported}
+      onClick={() => {
+        view(true);
+        reader.play(0);
+      }}
+    >
+      从头朗读
+    </Button>
+  );
+  const progress = (
+    <span className={hint}>
+      {'全文进度'} {chunks.length ? index + 1 : 0} / {chunks.length}
+    </span>
+  );
   const importing = tab === 3;
   const tooLong = text.length > limit || (cloud && count > cloudLimit);
   function switchMode(next: boolean) {
@@ -253,9 +279,10 @@ export default function Reader({ ocrText }: { ocrText?: string }) {
                   reader.toggle();
                 }}
               >
-                {reader.state === 'playing' ? '暂停' : reader.state === 'paused' ? '继续' : '朗读'}
+                {playbackLabel}
               </Button>
-              {reader.state !== 'idle' && (
+              {restart}
+              {(reader.state !== 'idle' || reader.trialPlaying) && (
                 <Button size="sm" variant="outline" onClick={reader.reset}>
                   停止
                 </Button>
@@ -283,6 +310,7 @@ export default function Reader({ ocrText }: { ocrText?: string }) {
                 </Button>
               )}
             </div>
+            {!cloud && chunks.length > 1 && progress}
             {!cloud && (
               <p className={hint}>
                 {reader.supported
@@ -334,7 +362,7 @@ export default function Reader({ ocrText }: { ocrText?: string }) {
             </div>
             {importing ? (
               <div className="space-y-3">
-                <p className={hint}>识别成功后将替换朗读正文。核对文字后，点击播放。</p>
+                <p className={hint}>识别成功后将替换朗读正文。核对文字后，点击朗读全文。</p>
                 <ImageText
                   onImport={(value) => {
                     update(value);
@@ -586,9 +614,9 @@ export default function Reader({ ocrText }: { ocrText?: string }) {
                   size="sm"
                   variant="outline"
                   disabled={!reader.supported}
-                  onClick={() => reader.play(index, true)}
+                  onClick={() => (reader.trialPlaying ? reader.stop() : reader.play(index, true))}
                 >
-                  试听音色
+                  {reader.trialPlaying ? '停止试听' : '试听音色'}
                 </Button>
               </>
             )}
@@ -707,7 +735,7 @@ export default function Reader({ ocrText }: { ocrText?: string }) {
                   上一段
                 </Button>
                 <Button size="sm" disabled={!reader.supported || !chunks.length || busy} onClick={start}>
-                  {reader.state === 'playing' ? '暂停' : reader.state === 'paused' ? '继续' : '播放'}
+                  {playbackLabel}
                 </Button>
                 <Button
                   variant="outline"
@@ -720,9 +748,8 @@ export default function Reader({ ocrText }: { ocrText?: string }) {
                 <Button variant="ghost" size="sm" onClick={reader.reset}>
                   停止
                 </Button>
-                <span className={hint}>
-                  {chunks.length ? index + 1 : 0} / {chunks.length}
-                </span>
+                {restart}
+                {progress}
               </div>
             </>
           )}
