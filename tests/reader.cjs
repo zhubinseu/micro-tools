@@ -73,7 +73,7 @@ async function run() {
     await click('重新提取');
     await p.getByText(/全文 · 质量估分/).waitFor();
     assert.equal(await editor.inputValue(), '测试朗读。\n\n下一句话。');
-    await click('播放');
+    await click('朗读全文');
     await click('暂停');
     await click('继续');
     await p.evaluate(() => window.currentSpeech.onend());
@@ -104,7 +104,7 @@ async function run() {
     await p.setViewportSize({ width: 375, height: 810 });
     await open('/en');
     await click('Try sample');
-    await click('Play');
+    await click('Read full text');
     assert.equal(await p.evaluate(() => window.spoken[0][1]), 'en-US');
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 375);
     assert.doesNotMatch(await p.locator('main').innerText(), /\p{Script=Han}/u);

@@ -36,6 +36,7 @@ async function run() {
           cancel() {},
           speak(u) {
             window.spoken.push([u.text, u.lang]);
+            window.lastSpeech = u;
             u.onstart();
           },
         }),
@@ -81,21 +82,30 @@ async function run() {
     const result = await body.inputValue();
     assert.match(result, /2026/);
     assert.deepEqual(await spoken(), []);
-    await click('播放');
+    await click('朗读全文');
     assert.deepEqual(await spoken(), [[result, 'en-US']]);
     await click('停止');
     assert.equal(posts.length, 0);
     console.log('Reader image cancellation, import and user-triggered playback passed');
     await open('/en/tools/image-to-text/');
     await scan('Extract text');
-    await button('Read aloud').waitFor();
+    await button('Read full text').waitFor();
     const editor = p.getByLabel('Extracted text');
-    await editor.fill('Edited order 123');
-    await click('Read aloud');
+    await editor.fill('Edited order 123\nLine two\nFinal line');
+    await click('Read full text');
     await click('Pause');
     await click('Resume');
-    await click('Stop');
-    assert.deepEqual(await spoken(), [['Edited order 123', 'en-US']]);
+    for (const count of [2, 3]) {
+      await p.evaluate(() => window.lastSpeech.onend());
+      await p.waitForFunction((n) => window.spoken.length === n, count);
+    }
+    await p.evaluate(() => window.lastSpeech.onend());
+    await button('Read full text').waitFor();
+    assert.deepEqual(await spoken(), [
+      ['Edited order 123', 'en-US'],
+      ['Line two', 'en-US'],
+      ['Final line', 'en-US'],
+    ]);
     await click('Reflow text');
     await editor.fill('图片文字已经校对');
     await click('Convert to MP3');
@@ -119,7 +129,7 @@ async function run() {
     await click('Convert to MP3');
     await p.getByText(/HD is unavailable/).waitFor();
     assert(await button('Generate MP3').isDisabled());
-    await click('Read aloud');
+    await click('Read full text');
     assert.equal((await spoken()).at(-1)[0], 'New text');
     assert.equal(posts.length, 1);
     assert.deepEqual(errors, []);
