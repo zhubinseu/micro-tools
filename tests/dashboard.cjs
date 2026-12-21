@@ -38,6 +38,20 @@ async function test() {
   assert.equal((await read(99)).status, 400);
   const first = await (await read()).json();
   assert.equal(first.total.visitors, 0);
+  assert.deepEqual(first.extractions, []);
+  await db
+    .prepare('CREATE TABLE reader_extractions(day INTEGER,mode TEXT,outcome TEXT,n INTEGER)')
+    .run();
+  await db
+    .prepare("INSERT INTO reader_extractions VALUES (?, 'auto','high',3),(?, 'auto','high',2)")
+    .bind(first.today, first.today - 2)
+    .run();
+  assert.deepEqual((await (await read(1)).json()).extractions, [
+    { mode: 'auto', outcome: 'high', n: 3 },
+  ]);
+  assert.deepEqual((await (await read(7)).json()).extractions, [
+    { mode: 'auto', outcome: 'high', n: 5 },
+  ]);
   const id = crypto.randomUUID();
   const post = (data = {}, origin = 'https://bayaba.top') =>
     mf.dispatchFetch(url, {

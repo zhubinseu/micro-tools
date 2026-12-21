@@ -58,17 +58,20 @@ async function run() {
       p.goto(origin + lang + '/tools/text-to-speech/', { waitUntil: 'networkidle' });
     await open('');
     await click('导入文件');
-    await p
-      .locator('input[type=file]')
-      .setInputFiles({
-        name: 'test.html',
-        mimeType: 'text/html',
-        buffer: Buffer.from(
-          '<html><body><nav>Ignored</nav><article><p>测试朗读。</p><script>window.bad=1</script><img src="https://unsafe.example/img"><p>下一句话。</p></article></body></html>',
-        ),
-      });
+    await p.locator('input[type=file]').setInputFiles({
+      name: 'test.html',
+      mimeType: 'text/html',
+      buffer: Buffer.from(
+        '<html><body><nav>Ignored</nav><article><p>测试朗读。</p><script>window.bad=1</script><img src="https://unsafe.example/img"><p>下一句话。</p></article></body></html>',
+      ),
+    });
     const editor = p.getByLabel('朗读正文');
     await p.waitForFunction(() => document.querySelector('textarea')?.value.includes('测试'));
+    assert.equal(await editor.inputValue(), '测试朗读。\n\n下一句话。');
+    await p.getByText(/质量估分/).waitFor();
+    await p.getByLabel('提取方式').selectOption('full');
+    await click('重新提取');
+    await p.getByText(/全文 · 质量估分/).waitFor();
     assert.equal(await editor.inputValue(), '测试朗读。\n\n下一句话。');
     await click('播放');
     await click('暂停');
@@ -85,8 +88,11 @@ async function run() {
     await open('');
     await click('网页链接');
     await p.getByLabel('文章网址').fill('https://example.org/a#private');
+    await p.getByLabel('提取方式').selectOption('standard');
     await click('提取正文');
     await p.getByText('Sample article').waitFor();
+    assert.equal(requests[0].mode, 'standard');
+    assert.equal(requests[0].metrics, false);
     assert.equal(requests[0].url, 'https://example.org/a');
     await click('高清 MP3');
     await click('生成 MP3');

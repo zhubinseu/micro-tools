@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useReader, event } from '@/hooks/use-reader';
 import { cloudLimit, cloudVoices, dailyLimit } from '@/lib/reader-voices';
+import type { Article, ExtractionMode } from '@/lib/reader-article';
+import { eligible } from '@/lib/visits';
 import { english } from '@/lib/locale';
 import { field, panel, row, hint } from './writing';
 
@@ -14,6 +16,25 @@ const api = '/api/reader';
 const limit = 100000;
 const tabs = ['文字输入', '网页链接', '导入文件'];
 const badArticle = '未能提取正文，请粘贴文字或导入静态 HTML。';
+const methods = {
+  site: '站点规则',
+  structured: '结构化正文',
+  standard: 'Readability',
+  density: '段落密度',
+  full: '全文',
+};
+const reasons: Record<string, string> = {
+  invalid: '请输入公开的 HTTPS 文章链接。',
+  format: '链接未返回 HTML，请检查网址。',
+  restricted: '网站限制访问或要求登录，请粘贴有权阅读的正文。',
+  dynamic: '网页可能需要运行脚本，请打开原文并复制正文。',
+  large: '文件超过 3 MB、页面过于复杂或正文超过 10 万字符，请分段粘贴。',
+  encoding: '无法识别编码，请转存为 UTF-8 后导入。',
+  timeout: '读取超时，请稍后重试。',
+  network: '无法读取网页，请检查链接或稍后重试。',
+  redirects: '网页跳转过多，请粘贴最终网址。',
+  empty: '未找到正文，请切换提取方式或粘贴原文。',
+};
 const quota = '已达到使用上限，请稍后再试或使用普通朗读。';
 function clientId() {
   const key = 'bayaba.reader.id';
@@ -97,15 +118,20 @@ export default function Reader() {
     warn('');
     view(false);
   }
+  const [strategy, setStrategy] = useState<ExtractionMode>('auto');
+  const [info, describe] = useState<Article>();
+  const last = useRef<File | string>();
   function update(value: string, name = '', link = '', isSample = false) {
     reset();
+    describe(undefined);
+    last.current = undefined;
     write(value);
     heading(name);
     origin(link);
     mark(isSample);
     reader.select('');
   }
-  async function load(file?: File) {
+  async function load(file?: File, link = url) {
     if (busy) return;
     const c = new AbortController();
     controller.current = c;
@@ -113,33 +139,49 @@ export default function Reader() {
     warn('');
     reader.stop();
     try {
-      let result: { title: string; text: string };
+      let result: { title: string; text: string } | Article;
       if (file) {
-        if (file.size > 1500000) throw Error();
-        const raw = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+        if (file.size > 3000000) throw Error('large');
+        const { decodeArticle, extractArticle } = await import('@/lib/reader-article');
+        const raw = decodeArticle(new Uint8Array(await file.arrayBuffer()));
         result = /\.html?$/i.test(file.name)
-          ? (await import('@/lib/reader-article')).extractArticle(raw)
+          ? extractArticle(raw, strategy)
           : { text: raw, title: file.name };
       } else {
-        const link = new URL(url);
-        if (link.protocol !== 'https:' || link.username || link.password) throw Error();
-        link.hash = '';
-        const response = await post({ kind: 'article', url: link.href }, c.signal);
+        let address: URL;
+        try {
+          address = new URL(link);
+        } catch {
+          throw Error('invalid');
+        }
+        if (address.protocol !== 'https:' || address.username || address.password)
+          throw Error('invalid');
+        address.hash = '';
+        const response = await post(
+          { kind: 'article', url: address.href, mode: strategy, metrics: eligible() },
+          c.signal,
+        );
         if (response.status === 429) {
           warn(quota);
           return;
         }
-        if (!response.ok) throw Error();
+        if (!response.ok) throw Error((await response.json()).error);
         result = await response.json();
       }
-      if (!result.text?.trim() || result.text.length > limit) throw Error();
+      if (!result.text?.trim()) throw Error('empty');
+      if (result.text.length > limit) throw Error('large');
       if (!c.signal.aborted) {
-        update(result.text, result.title, file ? '' : url);
+        update(result.text, result.title, file ? '' : link);
+        if ('score' in result) {
+          describe(result);
+          last.current = file || link;
+        }
         choose(0);
       }
-    } catch {
+    } catch (e) {
+      const key = e instanceof Error ? e.message : '';
       if (!c.signal.aborted)
-        warn(file ? '请导入 1.5 MB 以内的 UTF-8 文件，正文最多 10 万字符。' : badArticle);
+        warn(Object.prototype.hasOwnProperty.call(reasons, key) ? reasons[key] : badArticle);
     } finally {
       wait(false);
     }
@@ -210,6 +252,55 @@ export default function Reader() {
               试用示例
             </Button>
           </div>
+          {(tab !== 0 || info) && (
+            <div className="space-y-2 rounded-lg bg-slate-50 p-3 text-sm">
+              <div className={row}>
+                <label className="flex flex-wrap items-center gap-2">
+                  {'提取方式'}
+                  <select
+                    className="rounded-md border bg-white p-2"
+                    disabled={busy}
+                    value={strategy}
+                    onChange={(e) => setStrategy(e.target.value as ExtractionMode)}
+                  >
+                    <option value="auto">智能提取</option>
+                    <option value="standard">标准提取</option>
+                    <option value="full">全文提取</option>
+                  </select>
+                </label>
+                {tab === 0 && info && (
+                  <Button
+                    size="sm"
+                    disabled={busy}
+                    variant="secondary"
+                    onClick={() => {
+                      const v = last.current;
+                      if (v) void (typeof v === 'string' ? load(undefined, v) : load(v));
+                    }}
+                  >
+                    重新提取
+                  </Button>
+                )}
+              </div>
+              <p className={hint}>
+                {strategy === 'auto'
+                  ? '自动比较多种结果，优先保留完整正文。'
+                  : strategy === 'standard'
+                    ? '使用 Readability 过滤页面杂项。'
+                    : '保留更多页面文字，可能包含无关内容。'}
+              </p>
+              {tab === 0 && info && (
+                <p role="status" className={info.score < 60 ? 'text-amber-800' : 'text-slate-700'}>
+                  {methods[info.method]} · {'质量估分'} {info.score}/100 ·{' '}
+                  {info.score >= 80
+                    ? '较高，建议核对首尾。'
+                    : info.score >= 60
+                      ? '一般，请检查是否漏段。'
+                      : '偏低，建议换一种方式重新提取。'}
+                </p>
+              )}
+            </div>
+          )}
           {tab === 1 && (
             <form
               className="space-y-2"
@@ -239,7 +330,7 @@ export default function Reader() {
           )}
           {tab === 2 && (
             <label className="block space-y-2 text-sm">
-              本机导入 HTML 或 TXT · UTF-8 · 最大 1.5 MB
+              本机导入 HTML 或 TXT · 最大 3 MB
               <input
                 type="file"
                 accept=".txt,.html,.htm"
@@ -353,7 +444,9 @@ export default function Reader() {
                 reader.select('');
               }}
             >
-              <option value="auto">{'自动识别'} · {language}</option>
+              <option value="auto">
+                {'自动识别'} · {language}
+              </option>
               <option value="zh-CN">普通话</option>
               <option value="en-US">English</option>
             </select>

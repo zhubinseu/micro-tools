@@ -7,6 +7,7 @@ export const labels = {
 export type Metric = keyof typeof labels;
 export type Counts = Record<Metric, number>;
 export type Report = {
+  extractions?: { mode: string; outcome: string; n: number }[];
   span: number;
   now: number;
   today: number;

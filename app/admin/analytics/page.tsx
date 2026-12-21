@@ -23,6 +23,52 @@ const button =
 const number = (n: number) => n.toLocaleString('zh-CN');
 const toolName = (id: string) => getToolById(id)?.name ?? id;
 
+function ExtractionStats({ r }: { r: Report }) {
+  const rows = r.extractions || [];
+  const names: Record<string, string> = {
+    invalid: '链接无效',
+    encoding: '编码异常',
+    dynamic: '动态页面',
+    restricted: '访问受限',
+    timeout: '超时',
+    large: '超出限制',
+    format: '格式不符',
+    network: '网络异常',
+    empty: '无正文',
+    redirects: '跳转过多',
+  };
+  const failures = new Map<string, number>();
+  for (const { outcome, n } of rows)
+    if (names[outcome]) failures.set(outcome, (failures.get(outcome) || 0) + n);
+  return (
+    <section className="mt-4 space-y-2 rounded-xl border bg-white p-4 text-sm">
+      <h2 className="font-semibold">网页朗读提取</h2>
+      <p className="text-xs text-slate-500">
+        按链接请求次数统计，重新提取另计。成功表示返回正文，低分表示估分低于 60。
+      </p>
+      {!rows.length && <p>暂无提取数据</p>}
+      {Object.entries({ all: '全部', auto: '智能', standard: '标准', full: '全文' }).map(
+        ([key, label]) => {
+          const selected = rows.filter((t) => key === 'all' || t.mode === key);
+          const count = (codes?: string[]) =>
+            selected.reduce((n, t) => n + (!codes || codes.includes(t.outcome) ? t.n : 0), 0);
+          const total = count(),
+            ok = count(['high', 'medium', 'low']);
+          return total ? (
+            <p key={key}>
+              {label} · 成功 {ok} / {total}（{pct(ok, total)}） · 低分 {count(['low'])}
+            </p>
+          ) : null;
+        },
+      )}
+      {failures.size > 0 && (
+        <p className="text-amber-800">
+          失败原因　{[...failures].map(([k, n]) => names[k] + ' ' + n).join(' · ')}
+        </p>
+      )}
+    </section>
+  );
+}
 function Trend({ r, metric }: { r: Report; metric: Metric }) {
   const rows = series(r),
     peak = Math.max(1, ...rows.map((d) => d[metric]));
@@ -436,6 +482,8 @@ export default function Dashboard() {
                 </p>
               </section>
             </div>
+            <ExtractionStats r={r} />
+            \n{' '}
             <footer className="py-6 text-xs leading-5 text-slate-500">
               真人访客按前台互动估算，同一浏览器在周期内只计一次。点击指标卡切换趋势。
               {!sample && '每分钟自动刷新。'}
